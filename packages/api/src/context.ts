@@ -5,8 +5,8 @@ import { isCustodialWallet } from "@actiontokens/wallet/shared";
 
 import type { ChainGateway } from "./services/chain-gateway";
 
-/** The five apps that call the API, written to every activity log row. */
-export type AppName = "app" | "org" | "ar" | "worker";
+/** The apps that call the API, written to every activity log row. */
+export type AppName = "app" | "org" | "ar" | "world" | "worker";
 
 /** The signed-in user, from the NextAuth session (`@actiontokens/auth` `sessionUserOf`). */
 export type SessionUser = {
