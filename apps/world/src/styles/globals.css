@@ -1,0 +1,26 @@
+@import "tailwindcss";
+@import "@actiontokens/ui/styles/theme.css";
+
+/* Class names used inside shared packages (Tailwind only scans the app by default). */
+@source "../../../../packages/ui/src";
+@source "../../../../packages/wallet/src";
+
+@custom-variant dark (&:is(.dark *));
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

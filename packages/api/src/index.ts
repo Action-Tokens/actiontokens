@@ -20,6 +20,7 @@ export {
 } from "./trpc";
 export { appRouter, type AppRouter } from "./root-app";
 export { arRouter, type ArRouter } from "./root-ar";
+export { worldRouter, type WorldRouter } from "./root-world";
 export { portalRouter, type PortalRouter } from "./root-portal";
 export type { OnboardingStep } from "./routers/artist/portal";
 export { canPlayFull, PREVIEW_SECONDS, previewByteRange } from "./services/media/playback";

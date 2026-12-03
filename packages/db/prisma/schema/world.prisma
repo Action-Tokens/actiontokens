@@ -1,0 +1,80 @@
+// Actionverse (apps/world): the plot district. Each plot is a PLOT NFT on Stellar.
+
+/// One plot in the world: where it stands on the district grid and who holds its NFT. The owner is
+/// public on Stellar; this row is a cache of it, refreshed by a sync, so the world draws without Horizon.
+model WorldPlot {
+  /// The plot's number, as in its asset code (PLOT00320 → 320)
+  number      Int       @id
+  /// The NFT's asset code and issuer
+  code        String
+  issuer      String
+  /// Position on the district grid (the old Actionverse's world_x, world_y)
+  gridX       Int
+  gridY       Int
+  /// The wallet holding the NFT; the master wallet means nobody has claimed it yet
+  ownerWallet String?
+  /// The picture on the plot's floor, set by its owner (null = the plot's code)
+  imageUrl    String?
+  /// The owner's pictures on the four sides of the plot's building: { north?, east?, south?, west? },
+  /// each an https URL (as the old Actionverse's plot-facades storage keeps them)
+  facades     Json?
+  /// "owned" | "unissued" | "unresolved"
+  status      String    @default("owned")
+  checkedAt   DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([code, issuer])
+  @@index([ownerWallet])
+  @@map("world_plots")
+}
+
+/// One of a plot's 16 subplots (a 4×4 split of the plot) whose owner has done something with it:
+/// offered it for lease, or leased it. A subplot with no row is kept by the plot's owner.
+model WorldSubplot {
+  plotNumber   Int
+  /// 0–15, row by row from the north-west corner
+  index        Int
+  /// "listed" | "reserved" | "leased"
+  state        String
+  /// The lease offered or agreed: price, currency ("ACTION" | "USDC") and length
+  price        Decimal?  @db.Decimal(20, 7)
+  asset        String?
+  termDays     Int?
+  /// Who leases it, and until when
+  tenantWallet String?
+  tenantName   String?
+  endsAt       DateTime?
+  updatedAt    DateTime  @updatedAt
+
+  @@id([plotNumber, index])
+  @@map("world_subplots")
+}
+
+/// What a plot's owner has built on it in the sandbox: the pieces on its 3×3 build grid (walls,
+/// floors, ramps, roofs and props), as a JSON list. One row per plot; a plot with no row has nothing built.
+model WorldBuild {
+  plotNumber Int      @id
+  /// [{ t: type, i, j: grid cell, l: level, r: rotation 0–3, m: material 0–2 }]
+  pieces     Json
+  /// The wallet that saved it last (the plot's owner at the time)
+  updatedBy  String
+  updatedAt  DateTime @updatedAt
+
+  @@map("world_builds")
+}
+
+/// What a plot's owner has built on one of its subplots: the pieces on the subplot's 4×4 build grid,
+/// as a JSON list (the same pieces as a plot's build). A subplot with no row has nothing built.
+model WorldSubplotBuild {
+  plotNumber Int
+  /// 0–15, row by row from the north-west
+  index      Int
+  /// [{ t: type, i, j: grid cell (0–3), l: level, r: rotation 0–3, m: material 0–2 }]
+  pieces     Json
+  /// The wallet that saved it last (the plot's owner at the time)
+  updatedBy  String
+  updatedAt  DateTime @updatedAt
+
+  @@id([plotNumber, index])
+  @@map("world_subplot_builds")
+}

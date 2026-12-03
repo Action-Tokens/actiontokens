@@ -17,6 +17,7 @@
     "dev:app": "turbo run dev --filter=@actiontokens/app",
     "dev:org": "turbo run dev --filter=@actiontokens/org",
     "dev:ar": "turbo run dev --filter=@actiontokens/ar",
+    "dev:world": "turbo run dev --filter=@actiontokens/world",
     "dev:worker": "turbo run dev --filter=@actiontokens/worker",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs,json,md,css,yml}\" --ignore-path .prettierignore",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,cjs,json,md,css,yml}\" --ignore-path .prettierignore",
