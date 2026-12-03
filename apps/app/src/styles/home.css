@@ -257,7 +257,7 @@ html[data-hero] .hm-notch {
   }
 }
 
-/* ── The footer: the organization portal, AR and the studio exhibition, then the sign-off and
+/* ── The footer: the organization portal and AR, then the sign-off and
    links. A dark stage in both themes, full width beside the sidebar. ── */
 .hm-foot {
   position: relative;
@@ -310,10 +310,6 @@ a.hm-place:hover {
     radial-gradient(70% 80% at 50% 45%, rgb(77 141 255 / 0.14), transparent 70%),
     #030406;
 }
-.hm-place[data-place="gallery"] .hm-place-stage {
-  background:
-    radial-gradient(60% 70% at 50% 50%, rgb(233 227 210 / 0.08), transparent 70%), #050505;
-}
 .hm-place-copy {
   display: grid;
   justify-items: start;
@@ -340,11 +336,6 @@ a.hm-place:hover {
   background: #4d8dff;
   color: #fff;
   box-shadow: 0 0 22px rgb(77 141 255 / 0.4);
-}
-.hm-place[data-place="gallery"] .hm-place-icon {
-  background: #e9e3d2;
-  color: #151515;
-  box-shadow: 0 0 22px rgb(233 227 210 / 0.25);
 }
 .hm-place-head .lp-tag {
   margin: 0;
@@ -795,78 +786,6 @@ a.hm-place:hover {
   to {
     transform: translateY(6px);
   }
-}
-
-/* ── Gallery scene: a corridor in perspective, art on both walls sliding toward you ── */
-.st-gal {
-  position: absolute;
-  inset: 0;
-  perspective: 420px;
-  perspective-origin: 50% 48%;
-}
-.st-gal-wall {
-  position: absolute;
-  top: 18%;
-  width: 70%;
-  height: 64%;
-  overflow: hidden;
-}
-.st-gal-wall--l {
-  left: 0;
-  transform-origin: left center;
-  transform: rotateY(62deg);
-}
-.st-gal-wall--r {
-  right: 0;
-  transform-origin: right center;
-  transform: rotateY(-62deg);
-}
-.st-gal-strip {
-  display: flex;
-  align-items: center;
-  gap: 26px;
-  width: max-content;
-  height: 100%;
-  padding-inline: 13px;
-  animation: st-walk 16s linear infinite;
-}
-.st-gal-wall--r .st-gal-strip {
-  animation-direction: reverse;
-}
-@keyframes st-walk {
-  from {
-    transform: translate3d(-50%, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-.st-gal-frame {
-  flex: none;
-  width: 92px;
-  height: 116px;
-  overflow: hidden;
-  border: 5px solid #e9e3d2;
-  background: linear-gradient(135deg, #3c3c3c, #1a1a1a);
-  box-shadow: 0 0 20px rgb(233 227 210 / 0.12);
-}
-.st-gal-frame img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.st-gal-floor {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 22%;
-  background: linear-gradient(transparent, rgb(233 227 210 / 0.08));
-}
-.st-gal-fog {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(22% 30% at 50% 48%, #050505 30%, transparent 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

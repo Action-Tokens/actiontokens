@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Building2, Crosshair, Landmark, ScanLine } from "lucide-react";
+import { ArrowUpRight, Building2, Crosshair, ScanLine } from "lucide-react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -11,15 +11,11 @@ import { AR_URL, artistEntry, ORG_URL } from "../shell/nav";
 
 type Home = RouterOutputs["catalog"]["home"];
 
-/** The studio exhibition (the 3D gallery), once it has an address (owner to confirm the domain). */
-const GALLERY_URL = process.env.NEXT_PUBLIC_GALLERY_URL;
-
 /**
- * The foot of the page: the three other places Action Tokens lives, each with a small animated
+ * The foot of the page: the other places Action Tokens lives, each with a small animated
  * scene of what happens there, drawn from the home data:
  * - the organization portal: a drop card, a Wanted poster and a fan token coin with its chart
  * - Action AR: a phone with the map, pins pulsing, a radar sweep and a "claimed" toast
- * - the studio exhibition: a gallery corridor whose walls hang real drop art, walking forward
  * Then the "Do something." sign-off and the links. A dark stage in both themes. The scenes only
  * move while the footer is on screen; transform and opacity only.
  */
@@ -43,7 +39,6 @@ export function HomeFooter({ home }: { home: Home }) {
   const tokenOrg = home.artists.find((entry) => entry.token?.price) ?? home.artists[0];
   const drop = home.drops[0];
   const bounty = home.bounties[0];
-  const covers = home.drops.map((entry) => entry.coverUrl).filter(Boolean);
 
   return (
     <footer ref={root} className="hm-foot" data-live={live || undefined}>
@@ -76,16 +71,6 @@ export function HomeFooter({ home }: { home: Home }) {
           cta="Open AR"
           stage={<ArStage claim={drop?.title ?? "Neon mural pin"} />}
         />
-        <Place
-          id="gallery"
-          href={GALLERY_URL}
-          icon={<Landmark className="size-5" strokeWidth={2} />}
-          tag="Walk it"
-          title="Studio exhibition"
-          text="Every organization's 3D gallery: walk the halls and see what hangs on the walls."
-          cta={GALLERY_URL ? "Enter the exhibition" : "Opening soon"}
-          stage={<GalleryStage covers={covers} />}
-        />
       </div>
 
       <div className="hm-foot-main">
@@ -117,13 +102,6 @@ export function HomeFooter({ home }: { home: Home }) {
             </li>
             <li>
               <a href={AR_URL}>Action AR</a>
-            </li>
-            <li>
-              {GALLERY_URL ? (
-                <a href={GALLERY_URL}>Studio exhibition</a>
-              ) : (
-                <span>Studio exhibition · soon</span>
-              )}
             </li>
           </ul>
           <ul>
@@ -273,36 +251,6 @@ function ArStage({ claim }: { claim: string }) {
           <span>{claim}</span>
         </span>
       </span>
-    </span>
-  );
-}
-
-/** Walking the exhibition: two walls in perspective hung with drop art, sliding toward you. */
-function GalleryStage({ covers }: { covers: string[] }) {
-  const frames = covers.length > 0 ? covers : Array.from({ length: 6 }, () => "");
-  // each wall shows the art twice in a row so it can loop seamlessly
-  const left = [...frames.slice(0, 5), ...frames.slice(0, 5)];
-  const right = [...frames.slice(5, 10), ...frames.slice(5, 10)];
-  const wall = (list: string[], side: "l" | "r") => (
-    <span className={`st-gal-wall st-gal-wall--${side}`}>
-      <span className="st-gal-strip">
-        {(list.length > 0 ? list : left).map((src, index) => (
-          <span key={index} className="st-gal-frame">
-            {src && (
-              // eslint-disable-next-line @next/next/no-img-element -- covers come from many hosts
-              <img src={src} alt="" loading="lazy" />
-            )}
-          </span>
-        ))}
-      </span>
-    </span>
-  );
-  return (
-    <span className="st-gal">
-      {wall(left, "l")}
-      {wall(right, "r")}
-      <span className="st-gal-floor" />
-      <span className="st-gal-fog" />
     </span>
   );
 }
