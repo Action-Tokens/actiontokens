@@ -59,7 +59,7 @@ describe("what the tool tells you", () => {
     expect(drawMessage(drawing({ tooSmall: true }))).toMatchObject({ tone: "bad" });
     expect(drawMessage(drawing({ large: true, extent: 120_000 }))).toMatchObject({
       tone: "warn",
-      text: expect.stringContaining("120 km"),
+      text: expect.stringContaining("74.6 mi"),
     });
   });
 });

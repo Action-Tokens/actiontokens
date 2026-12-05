@@ -6,6 +6,7 @@
   "description": "Small framework-free helpers shared by every app.",
   "exports": {
     "./address": "./src/address.ts",
+    "./units": "./src/units.ts",
     "./string": "./src/string.ts",
     "./slug": "./src/slug.ts",
     "./vanity": "./src/vanity.ts",

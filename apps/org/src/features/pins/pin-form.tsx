@@ -69,6 +69,8 @@ import { TemplatePicker, type PinTemplateRow } from "./templates/template-picker
 import { useFormTemplate } from "./templates/use-template-param";
 import { PinSpotsCard } from "./pin-spots-card";
 import { PinTagsField } from "./pin-tags-field";
+import { formatDistance } from "@actiontokens/utils/units";
+import { MetresInput, useShortUnit } from "~/components/metres-input";
 
 type Existing = RouterOutputs["pins"]["pin"];
 type Visibility = "PUBLIC" | "FOLLOWERS" | "SUBSCRIBERS" | "MEMBERS" | "TIER";
@@ -281,6 +283,7 @@ export function PinForm({ existing, copyOf }: { existing?: Existing; copyOf?: Ex
       ? { lat: latitude, lng: longitude }
       : null;
   const radiusMeters = Number.isFinite(number(radius)) ? number(radius) : 0;
+  const shortUnit = useShortUnit();
   const spots = Math.max(1, Math.min(100, Number(spotCount) || 1));
 
   const start = fromLocalInput(startsAt);
@@ -486,23 +489,20 @@ export function PinForm({ existing, copyOf }: { existing?: Existing; copyOf?: Ex
             />
             <MoreOptions
               title="Spots"
-              hint={`${spots} ${spots === 1 ? "spot" : "spots"} within ${radiusMeters} m`}
+              hint={`${spots} ${spots === 1 ? "spot" : "spots"} within ${formatDistance(radiusMeters)}`}
               className="rounded-lg border p-3 [&_.display]:text-xl"
             >
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                 <Field
-                  label="Spread (metres)"
+                  label={`Spread (${shortUnit === "ft" ? "feet" : "metres"})`}
                   htmlFor="pin-radius"
                   hint="How far from the centre the spots may land. 0 puts them all on the pin."
                 >
-                  <Input
+                  <MetresInput
                     id="pin-radius"
-                    inputMode="numeric"
                     value={radius}
                     disabled={editing}
-                    onChange={(event) =>
-                      setRadius(event.target.value.replace(/\D/g, "").slice(0, 4))
-                    }
+                    onChange={setRadius}
                   />
                 </Field>
                 {!editing && (

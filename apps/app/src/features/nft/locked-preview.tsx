@@ -23,6 +23,8 @@ import type { RouterOutputs } from "~/trpc/react";
 
 import { directionsLink } from "./map-view";
 import { travelLine } from "./travel-line";
+import { formatDistance, type DistanceUnits } from "@actiontokens/utils/units";
+import { useDistanceUnits } from "~/components/units-switch";
 
 /** Mapbox is heavy, so it only loads for items that have places. */
 const PlacesMap = dynamic(() => import("./places-map"), {
@@ -198,20 +200,24 @@ export function RewardTiles({
   );
 }
 
-const STEPS = (radius: number) => [
-  ["Go there", `Within ${radius} meters of the place, in person, with your phone.`],
+const STEPS = (radius: number, units: DistanceUnits) => [
+  [
+    "Go there",
+    `Within ${formatDistance(radius, { units })} of the place, in person, with your phone.`,
+  ],
   ["Open the AR app", "Open the Action Tokens AR app once you're there."],
   ["Collect the pin", "The reward unlocks on its own from there."],
 ];
 
 /** The rules as three steps, then the places on one big map. */
 export function UnlockPlaces({ pieces, radius }: { pieces: Preview[]; radius: number }) {
+  const units = useDistanceUnits();
   const gated = pieces.filter((piece) => (piece.unlock?.places.length ?? 0) > 0);
   if (gated.length === 0) return null;
   return (
     <div className="grid gap-4">
       <ol className="grid gap-2 sm:grid-cols-3">
-        {STEPS(radius).map(([title, body], index) => (
+        {STEPS(radius, units).map(([title, body], index) => (
           <li
             key={title}
             className="bg-surface-2/60 flex items-start gap-2.5 rounded-xl border p-3 sm:grid sm:content-start sm:gap-1.5"

@@ -29,6 +29,8 @@ import {
   RADIUS,
 } from "./drafts";
 import { UnlockPlaces } from "./unlock-places";
+import { formatDistance } from "@actiontokens/utils/units";
+import { MetresInput, useShortUnit } from "~/components/metres-input";
 
 const TYPE_ICON = { SONG: Music, IMAGE: ImageIcon, VIDEO: Video, OTHER: Link2 } as const;
 
@@ -86,6 +88,7 @@ function LockedPiece({
   onChange: (patch: Partial<LockedDraft>) => void;
   onRemove: () => void;
 }) {
+  const shortUnit = useShortUnit();
   const id = `locked-${index}`;
   const problems = draftProblems(draft);
   const kind = LOCKED_TYPES.find((entry) => entry.value === draft.type) ?? LOCKED_TYPES[0]!;
@@ -178,20 +181,21 @@ function LockedPiece({
       {draft.gated && (
         <div className="grid gap-3">
           <Field
-            label="How close owners must be (metres)"
+            label={`How close owners must be (${shortUnit === "ft" ? "feet" : "metres"})`}
             htmlFor={`${id}-radius`}
             error={problems.radius}
-            hint={problems.radius ? undefined : `${RADIUS.min} to ${RADIUS.max} m.`}
+            hint={
+              problems.radius
+                ? undefined
+                : `${formatDistance(RADIUS.min)} to ${formatDistance(RADIUS.max)}.`
+            }
           >
-            <Input
+            <MetresInput
               id={`${id}-radius`}
-              inputMode="numeric"
               value={draft.radius}
               className="max-w-32"
               aria-invalid={Boolean(problems.radius)}
-              onChange={(event) =>
-                onChange({ radius: event.target.value.replace(/\D/g, "").slice(0, 4) })
-              }
+              onChange={(radius) => onChange({ radius })}
             />
           </Field>
           <UnlockPlaces

@@ -21,7 +21,12 @@ import { Marker } from "react-map-gl/mapbox";
 
 import { Button } from "@actiontokens/ui/components/button";
 import { Input } from "@actiontokens/ui/components/input";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@actiontokens/ui/components/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@actiontokens/ui/components/sheet";
 import { Skeleton } from "@actiontokens/ui/components/skeleton";
 import { cn } from "@actiontokens/ui/lib/cn";
 import { ErrorState } from "@actiontokens/ui/patterns/error-state";
@@ -34,6 +39,7 @@ import { timeAgo } from "~/lib/format";
 import { api } from "~/trpc/react";
 
 import { REJECT_LABEL, mapsLink, messageOf, plural, type MuralDetail } from "./model";
+import { formatDistance } from "@actiontokens/utils/units";
 
 type Actions = {
   approve: (id: string) => void;
@@ -323,7 +329,7 @@ function Body({
                         anchor="center"
                       >
                         <span
-                          title={`${scan.user.name} · ±${Math.round(scan.accuracyM)} m`}
+                          title={`${scan.user.name} · ±${formatDistance(scan.accuracyM)}`}
                           className="bg-fg/70 block size-2.5 rounded-full border border-white"
                         />
                       </Marker>
@@ -355,8 +361,8 @@ function Body({
                             {duplicate.title}
                           </span>
                           <span className="text-fg-muted block text-xs">
-                            {duplicate.distanceM} m away · {plural(duplicate.scanCount, "scan")} ·{" "}
-                            {duplicate.status.toLowerCase()}
+                            {formatDistance(duplicate.distanceM)} away ·{" "}
+                            {plural(duplicate.scanCount, "scan")} · {duplicate.status.toLowerCase()}
                           </span>
                         </span>
                         <Button
@@ -392,7 +398,7 @@ function Body({
                           name={scan.user.name}
                           image={scan.user.image}
                           size="sm"
-                          sub={`${timeAgo(scan.createdAt)} · ±${Math.round(scan.accuracyM)} m`}
+                          sub={`${timeAgo(scan.createdAt)} · ±${formatDistance(scan.accuracyM)}`}
                         />
                         <div className="ml-auto flex flex-wrap justify-end gap-1">
                           {scan.discoveryRank && (

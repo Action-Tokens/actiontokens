@@ -23,6 +23,7 @@ import {
 } from "../../services/ar/pins";
 import { authedProcedure, createRouter, publicProcedure } from "../../trpc";
 import { unlockAfterCollect } from "../../services/catalog/unlock-chain";
+import { formatDistance } from "@actiontokens/utils/units";
 
 const lat = z.number().min(-90).max(90);
 const lng = z.number().min(-180).max(180);
@@ -328,7 +329,15 @@ export const pinRouter = createRouter({
    * so the API can't be used to collect from across town.
    */
   collect: authedProcedure
-    .input(z.object({ spotId: z.string().min(1), lat, lng }))
+    .input(
+      z.object({
+        spotId: z.string().min(1),
+        lat,
+        lng,
+        /** The collector's chosen units, for the "too far" message. Feet & miles if absent. */
+        units: z.enum(["metric", "imperial"]).optional(),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
       const { spot, pin } = await assertCollectable(ctx, userId, input.spotId);
@@ -338,7 +347,7 @@ export const pinRouter = createRouter({
       const within = pin.unlockLockedContentId ? pin.radiusMeters : AR_CAPTURE_RADIUS;
       if (distance > within + GEOFENCE_SLACK_M) {
         throw new AppError(ErrorCodes.PRECONDITION_NOT_MET, {
-          message: `You're ${Math.round(distance)} m away. Get within ${Math.round(within)} m to collect this.`,
+          message: `You're ${formatDistance(distance, { units: input.units })} away. Get within ${formatDistance(within, { units: input.units })} to collect this.`,
         });
       }
       const collected = await writeCollect(ctx.db, userId, spot, pin);

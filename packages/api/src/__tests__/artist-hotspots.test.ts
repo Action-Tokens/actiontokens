@@ -134,7 +134,7 @@ describe("hotspot area", () => {
       shape: "circle" as const,
       feature: circleAround({ lat: 23.8, lng: 90.4 }, 80_000),
     };
-    expect(() => measureArea(huge)).toThrow(/within 50 km/);
+    expect(() => measureArea(huge)).toThrow(/within 31\.1 mi \(50\.0 km\)/);
   });
 });
 

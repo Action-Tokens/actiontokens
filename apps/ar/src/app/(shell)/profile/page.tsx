@@ -24,7 +24,6 @@ import { DeleteAccountPanel } from "~/components/profile/DeleteAccountPanel";
 import { EditProfileSheet } from "~/components/profile/EditProfileSheet";
 import { WalletAddress } from "~/components/profile/WalletAddress";
 import { ThemeSetting } from "~/components/profile/ThemeSetting";
-import { lastMapView, MapStyleOptions } from "~/components/map/MapLayersSheet";
 import { MuralPackSettings } from "~/components/murals/MuralPackSettings";
 import { Skeleton } from "~/components/ui/Skeleton";
 import { AppShell, BackButton } from "~/components/shell/AppShell";
@@ -40,6 +39,7 @@ import { useDragScroll } from "~/lib/ar/useDragScroll";
 import { useArtists, useCollectedPinsQuery } from "~/lib/ar/usePins";
 import { site } from "@actiontokens/ar-core/site";
 import { cn } from "@actiontokens/ui/lib/cn";
+import { UnitsChoice } from "~/components/profile/UnitsChoice";
 
 /**
  * Hides the "Test feedback" row without removing it — flip back to `true`
@@ -347,19 +347,11 @@ export default function ProfileScreen() {
 
             <ThemeSetting />
 
+            <UnitsChoice />
+
             <MuralLayerSetting />
 
             {SHOW_FEEDBACK_TEST && <FeedbackTest />}
-          </div>
-        </section>
-
-        {/* ── Map: type, 2D / 3D, terrain ───────────────────────────── */}
-        <section className="mt-5 px-5">
-          <h2 className="font-hud text-ar-faint mb-2.5 text-[9.5px] font-semibold tracking-[0.24em] uppercase">
-            Map
-          </h2>
-          <div className="ar-bevel rounded-ar px-3.5 pt-0.5 pb-3.5">
-            <MapStyleOptions view={lastMapView()} />
           </div>
         </section>
 

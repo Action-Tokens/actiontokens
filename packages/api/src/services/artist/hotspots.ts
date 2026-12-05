@@ -20,6 +20,11 @@ import {
   resolveReward,
   resolveTier,
 } from "./pins";
+import { formatDistance } from "@actiontokens/utils/units";
+
+/** The server can't see a person's units choice, so limits read in both: "250 ft (75 m)". */
+const bothUnits = (m: number) =>
+  `${formatDistance(m, { units: "imperial" })} (${formatDistance(m, { units: "metric" })})`;
 
 /**
  * Hotspots: an area where pins drop on a schedule, as bandfan had them. Every
@@ -97,7 +102,7 @@ export function measureArea(area: HotspotArea) {
   if (!(reach >= 10)) throw invalid("The area is too small. Draw it a little bigger.");
   if (reach > MAX_AREA_METERS)
     throw invalid(
-      `Keep the area within ${MAX_AREA_METERS / 1000} km of its centre. Draw a smaller one.`,
+      `Keep the area within ${bothUnits(MAX_AREA_METERS)} of its centre. Draw a smaller one.`,
     );
   return { center, reach: Math.ceil(reach) };
 }

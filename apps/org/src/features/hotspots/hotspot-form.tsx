@@ -53,6 +53,7 @@ import { useMapFormCard } from "~/features/pins/map-form-card";
 import { clearAreaDraft, peekAreaDraft } from "./area-draft";
 import { HotspotManage } from "./hotspot-manage";
 import { dropPlan } from "./schedule";
+import { formatDistance } from "@actiontokens/utils/units";
 
 type Existing = RouterOutputs["hotspots"]["hotspot"];
 type Visibility = "PUBLIC" | "FOLLOWERS" | "SUBSCRIBERS" | "MEMBERS" | "TIER";
@@ -307,7 +308,7 @@ export function HotspotForm({ existing }: { existing?: Existing }) {
           <FormSection
             title="Area"
             icon={MapIcon}
-            description="Draw where the pins may drop. Up to 50 km from its centre."
+            description={`Draw where the pins may drop. Up to ${formatDistance(50_000)} from its centre.`}
           >
             <AreaDraw value={area} onChange={setArea} />
           </FormSection>

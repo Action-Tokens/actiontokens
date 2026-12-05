@@ -246,7 +246,7 @@ describe("pin.collect", () => {
   it("refuses a fan who is too far away", async () => {
     const { db } = collectDb(pinRow());
     await expect(
-      caller(db).pin.collect({ spotId: "s1", ...offsetBy(here, 400, 0) }),
+      caller(db).pin.collect({ spotId: "s1", ...offsetBy(here, 400, 0), units: "metric" }),
     ).rejects.toMatchObject({
       message: "You're 400 m away. Get within 75 m to collect this.",
     });
@@ -261,7 +261,10 @@ describe("pin.collect", () => {
     const far = collectDb(pinRow({ ...unlock, radiusMeters: 20 } as Partial<PinRow>));
     await expect(
       caller(far.db).pin.collect({ spotId: "s1", ...offsetBy(here, 100, 0) }),
-    ).rejects.toMatchObject({ message: "You're 100 m away. Get within 20 m to collect this." });
+    ).rejects.toMatchObject({
+      // No units sent: feet & miles.
+      message: "You're 328 ft away. Get within 66 ft to collect this.",
+    });
   });
 
   it("refuses a second collect of the same pin", async () => {

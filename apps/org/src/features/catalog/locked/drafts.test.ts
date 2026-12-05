@@ -18,7 +18,7 @@ describe("locked content drafts", () => {
     expect(draftProblems(gated).places).toMatch(/at least one place/);
     const placed = { ...gated, places: [{ lat: 1, lng: 2, label: "" }] };
     expect(draftProblems(placed)).toEqual({});
-    expect(draftProblems({ ...placed, radius: "5" }).radius).toBe("From 10 to 1000 m.");
+    expect(draftProblems({ ...placed, radius: "5" }).radius).toBe("From 33 ft to 0.6 mi.");
   });
 
   it("is ready with at least one complete piece", () => {

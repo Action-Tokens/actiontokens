@@ -2,7 +2,8 @@ import { Coins, Frame, HelpCircle, Navigation, ScanLine, Sparkles } from "lucide
 
 import { ArButton, ArLinkButton } from "~/components/ui/ArButton";
 import { BottomSheet } from "~/components/ui/BottomSheet";
-import { distanceMeters, formatDistance } from "@actiontokens/ar-core/ar/geo";
+import { distanceMeters } from "@actiontokens/ar-core/ar/geo";
+import { formatDistance } from "@actiontokens/utils/units";
 import type { GeoFix } from "@actiontokens/ar-core/ar/types";
 import { api } from "~/trpc/react";
 import { cn } from "@actiontokens/ui/lib/cn";

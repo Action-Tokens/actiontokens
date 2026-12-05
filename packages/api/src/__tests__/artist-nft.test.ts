@@ -182,7 +182,7 @@ describe("locked content", () => {
       ],
       [
         [{ ...gated, unlock: { radiusMeters: 5, places: gated.unlock!.places } }],
-        "Locked item 1: the radius can be from 10 to 1000 m.",
+        "Locked item 1: the radius can be from 33 ft (10 m) to 0.6 mi (1.0 km).",
       ],
       [
         [{ ...gated, unlock: { radiusMeters: 50, places: [{ lat: 95, lng: 0 }] } }],

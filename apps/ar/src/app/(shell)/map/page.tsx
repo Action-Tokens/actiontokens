@@ -41,6 +41,7 @@ import {
 } from "~/lib/ar/usePins";
 import { cn } from "@actiontokens/ui/lib/cn";
 import { api } from "~/trpc/react";
+import { units } from "@actiontokens/utils/units";
 
 /**
  * ── Map ────────────────────────────────────────────────────────────────────
@@ -223,7 +224,7 @@ export default function MapScreen() {
     pending.current = true;
     const id = setTimeout(() => {
       collectPin.mutate(
-        { spotId: next.id, lat: fix.lat, lng: fix.lng },
+        { spotId: next.id, lat: fix.lat, lng: fix.lng, units: units() },
         {
           onSuccess: () => {
             setToast(`Auto-collected ${next.title}`);

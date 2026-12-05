@@ -31,6 +31,7 @@ import {
 import { BaseMap, WORLD_VIEW } from "../pins/map-kit/base-map";
 import { PlaceSearch } from "../pins/map-kit/place-search";
 import { MAPBOX_TOKEN } from "../pins/mapbox";
+import { formatDistance } from "@actiontokens/utils/units";
 
 export type AreaShape = "circle" | "rectangle" | "polygon";
 export type DrawnArea = { shape: AreaShape; feature: StoredFeature };
@@ -66,7 +67,7 @@ export const SHAPES: {
   },
 ];
 
-/** "1.2 km" / "350 m": how far the area reaches from its centre. */
+/** "0.8 mi" / "350 ft" (or "1.2 km" / "350 m"): how far the area reaches from its centre. */
 export function areaReach(feature: StoredFeature) {
   const center = featureCenter(feature);
   const ring = feature.geometry.coordinates[0] ?? [];
@@ -74,7 +75,7 @@ export function areaReach(feature: StoredFeature) {
     0,
     ...ring.map(([lat, lng]) => haversineMetres(center, { lat: lat!, lng: lng! })),
   );
-  return metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres)} m`;
+  return formatDistance(metres);
 }
 
 /** Smaller than this across is almost certainly a mis-click, not a hotspot. */
@@ -243,12 +244,12 @@ export function drawMessage(draw: AreaDrawing) {
   if (draw.tooSmall)
     return {
       tone: "bad" as const,
-      text: `That's under ${MIN_SPAN_M} m across: make the area bigger.`,
+      text: `That's under ${formatDistance(MIN_SPAN_M)} across: make the area bigger.`,
     };
   if (draw.large)
     return {
       tone: "warn" as const,
-      text: `That's about ${Math.round(draw.extent / 1000)} km across: pins will be spread very thin.`,
+      text: `That's about ${formatDistance(draw.extent)} across: pins will be spread very thin.`,
     };
   return { tone: "plain" as const, text: hints[draw.drawing ? 1 : 0] };
 }

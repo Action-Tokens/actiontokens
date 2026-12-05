@@ -1,4 +1,5 @@
 import type { PickedFile } from "../file-field";
+import { formatDistance } from "@actiontokens/utils/units";
 
 /**
  * Locked content as the NFT form edits it: what each piece is, its file or
@@ -64,7 +65,7 @@ export function draftProblems(draft: LockedDraft) {
   if (draft.gated) {
     const radius = Number(draft.radius);
     if (!(radius >= RADIUS.min && radius <= RADIUS.max))
-      problems.radius = `From ${RADIUS.min} to ${RADIUS.max} m.`;
+      problems.radius = `From ${formatDistance(RADIUS.min)} to ${formatDistance(RADIUS.max)}.`;
     if (draft.places.length === 0) problems.places = "Add at least one place, or turn this off.";
   }
   return problems;

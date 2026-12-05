@@ -21,6 +21,7 @@ import type { RouterOutputs } from "~/trpc/react";
 import { LayerTag } from "../../pins/layers/layer-tag";
 import { PIN_TYPES } from "../../pins/pin-summary";
 import { mapsLink, plural } from "../murals/model";
+import { formatDistance } from "@actiontokens/utils/units";
 
 export type ReviewPin = RouterOutputs["admin"]["pins"]["list"]["pins"][number];
 export type View = "pending" | "approved" | "rejected";
@@ -233,7 +234,7 @@ function PinDetails({ pin }: { pin: ReviewPin }) {
     },
     {
       label: "Reach",
-      value: `${Math.round(pin.radiusMeters)} m around ${plural(pin.spots, "spot")}`,
+      value: `${formatDistance(pin.radiusMeters)} around ${plural(pin.spots, "spot")}`,
     },
   ];
   return (

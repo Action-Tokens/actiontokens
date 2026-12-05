@@ -25,6 +25,7 @@ import { declare, putToStorage } from "~/lib/upload";
 import { api, type RouterOutputs } from "~/trpc/react";
 
 import { DeleteAccount } from "./delete-account";
+import { UnitsSwitch } from "~/components/units-switch";
 
 type Settings = RouterOutputs["account"]["settings"];
 
@@ -68,6 +69,12 @@ function Loaded({ settings }: { settings: Settings }) {
           <WalletAndSecurity settings={settings} />
           <Card title="Appearance" note="Light, dark, or follow your device.">
             <ThemeSwitch />
+          </Card>
+          <Card
+            title="Distance units"
+            note="How far places and unlock spots read. Shared with the AR app in this browser."
+          >
+            <UnitsSwitch />
           </Card>
           <Card
             title="Delete account"

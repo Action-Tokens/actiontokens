@@ -42,6 +42,7 @@ import {
 } from "./model";
 import { RejectDialog } from "./reject-dialog";
 import { SettingsPanel } from "./settings-panel";
+import { formatDistance } from "@actiontokens/utils/units";
 
 const VIEWS: { value: View; label: string }[] = [
   { value: "pending", label: "Waiting for review" },
@@ -309,7 +310,7 @@ function Flags({ mural }: { mural: MuralRow }) {
     items.push({
       icon: Copy,
       label: "Possible duplicate",
-      title: `${plural(flags.duplicates, "other mural")} within 50 m`,
+      title: `${plural(flags.duplicates, "other mural")} within ${formatDistance(50)}`,
     });
   if (items.length === 0) return null;
   return (

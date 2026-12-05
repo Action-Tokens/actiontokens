@@ -20,7 +20,8 @@ import { EmbedMap, type EmbedMapHandle, type Viewport } from "~/components/embed
 import type { MapMural } from "~/components/map/MuralMarker";
 import { MapSearch, MapSearchButton } from "~/components/map/MapSearch";
 import { RarityPlate } from "~/components/ui/Badges";
-import { distanceMeters, formatDistance } from "@actiontokens/ar-core/ar/geo";
+import { distanceMeters } from "@actiontokens/ar-core/ar/geo";
+import { formatDistance } from "@actiontokens/utils/units";
 import { applyTheme, setMapMode, useMapMode } from "~/lib/ar/theme";
 import type { ArPin, ArPinType, Coords, GeoFix } from "@actiontokens/ar-core/ar/types";
 import {

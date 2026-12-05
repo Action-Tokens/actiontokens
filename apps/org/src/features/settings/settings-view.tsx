@@ -9,6 +9,7 @@ import {
   Globe,
   Link2,
   Share2,
+  SlidersHorizontal,
   UserRound,
   Wallet,
 } from "lucide-react";
@@ -36,6 +37,7 @@ import { FacebookTab } from "./facebook-tab";
 import { ProfileForm } from "./profile-form";
 import { FULL_BLEED, ProfileHeader, SETTINGS_COLUMN } from "./profile-header";
 import { SettingsSection } from "./settings-section";
+import { UnitsPreference } from "./preferences-tab";
 
 type Profile = RouterOutputs["profile"]["overview"];
 
@@ -48,6 +50,7 @@ const TABS = [
   { id: "balances", label: "Balances", icon: Coins },
   { id: "facebook", label: "Facebook", icon: Share2 },
   { id: "ai-apps", label: "AI apps", icon: Bot },
+  { id: "preferences", label: "Preferences", icon: SlidersHorizontal },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -180,6 +183,14 @@ function Settings({ profile }: { profile: Profile }) {
               description="Use your map agent from Claude, Cursor or another AI app."
             >
               <AiAppsTab />
+            </SettingsSection>
+          </TabsContent>
+          <TabsContent value="preferences">
+            <SettingsSection
+              title="Distance units"
+              description="How pin spreads, unlock radii, areas and map distances read. Shared with the AR app and the fan app in this browser."
+            >
+              <UnitsPreference />
             </SettingsSection>
           </TabsContent>
         </Tabs>

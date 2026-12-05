@@ -17,6 +17,11 @@ import { webLink } from "./events";
 import { invalid } from "./items";
 import { creditLines, freeOf, openedStorage } from "./storage-withdraw";
 import { notUnlockPin } from "../catalog/unlock-pins";
+import { formatDistance } from "@actiontokens/utils/units";
+
+/** The server can't see a person's units choice, so limits read in both: "250 ft (75 m)". */
+const bothUnits = (m: number) =>
+  `${formatDistance(m, { units: "imperial" })} (${formatDistance(m, { units: "metric" })})`;
 
 /**
  * Pins: reward drops the artist places on the map. A pin is one title, one
@@ -134,7 +139,7 @@ function checkPlace(
   if (!(input.longitude >= -180 && input.longitude <= 180))
     throw invalid("Longitude must be between -180 and 180.");
   if (!(input.radiusMeters >= 0 && input.radiusMeters <= maxRadius))
-    throw invalid(`The radius can be up to ${maxRadius.toLocaleString("en-US")} metres.`);
+    throw invalid(`The radius can be up to ${bothUnits(maxRadius)}.`);
   if (!Number.isInteger(input.spotCount) || input.spotCount < 1 || input.spotCount > MAX_SPOTS)
     throw invalid(`Place between 1 and ${MAX_SPOTS} spots.`);
 }
@@ -297,7 +302,10 @@ export async function pinOptions(
     }),
     ctx.db.pinTag.findMany({
       where: {
-        OR: [{ organizationId: artist.id }, { pins: { some: { pin: { organizationId: artist.id } } } }],
+        OR: [
+          { organizationId: artist.id },
+          { pins: { some: { pin: { organizationId: artist.id } } } },
+        ],
       },
       orderBy: { label: "asc" },
       select: { label: true },

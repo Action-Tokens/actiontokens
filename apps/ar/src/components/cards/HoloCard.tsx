@@ -20,6 +20,7 @@ import { nonBlank } from "@actiontokens/utils/blank";
 import { cn } from "@actiontokens/ui/lib/cn";
 import { ArtistAvatar } from "~/components/artist/ArtistAvatar";
 import { site } from "@actiontokens/ar-core/site";
+import { formatDistance } from "@actiontokens/utils/units";
 
 const compact = (n: number) =>
   n >= 1_000 ? `${(n / 1_000).toFixed(n >= 10_000 ? 0 : 1)}k` : String(n);
@@ -765,7 +766,7 @@ function PokemonTcgFront({
         <TcgArtChip align="end" bg="hsl(var(--ar-void))" fg={`hsl(${meta.hsl})`}>
           <DetectionIcon className="h-[3.4cqw] w-[3.4cqw] shrink-0" strokeWidth={2.8} />
           <span className="min-w-0 truncate">
-            {pin.autoCollect ? "Auto" : `${AR_CAPTURE_RADIUS}m`}
+            {pin.autoCollect ? "Auto" : formatDistance(AR_CAPTURE_RADIUS).replace(" ", "")}
           </span>
         </TcgArtChip>
       </div>
