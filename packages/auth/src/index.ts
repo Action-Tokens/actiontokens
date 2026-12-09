@@ -6,3 +6,4 @@ export {
   clearLegacySessionCookie,
   sharedSessionCookie,
 } from "./session-cookie";
+export { isSandboxHost, withSandboxCookies } from "./sandbox-cookies";
