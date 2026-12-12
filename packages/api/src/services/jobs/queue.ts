@@ -21,6 +21,7 @@ export type JobType =
   | "nft.unlocks"
   | "nft.keep-alive"
   | "hotspot.drop"
+  | "event.finder"
   | "vanity.expire"
   | "pins.batch"
   | "agent.run"
@@ -39,6 +40,7 @@ export const JOB_TYPES: readonly JobType[] = [
   "nft.unlocks",
   "nft.keep-alive",
   "hotspot.drop",
+  "event.finder",
   "vanity.expire",
   "pins.batch",
   "agent.run",

@@ -49,6 +49,17 @@ import { getPerson } from "../../services/admin/person";
 import { getSettings, updateSettings } from "../../services/admin/settings";
 import { collectionSummary, exportCollections, pinReport } from "../../services/artist/reports";
 import { decidePins, deletePins, listPins, pinCounts, pinsForMap } from "../../services/admin/pins";
+import {
+  foundEvents,
+  layersOfOrganization,
+  listWatches,
+  removeWatch,
+  runStatus,
+  runWatchNow,
+  saveWatch,
+  setWatchActive,
+  watchInput,
+} from "../../services/admin/event-finder";
 import { getMuralSettings } from "../../services/ar/murals";
 import { adminProcedure, createRouter } from "../../trpc";
 import { rewardsRouter } from "./rewards";
@@ -145,6 +156,32 @@ export const adminRouter = createRouter({
     addAdmin: adminProcedure
       .input(z.object({ who: z.string().trim().min(3).max(200) }))
       .mutation(({ ctx, input }) => addAdmin(ctx, ctx.session.user, input)),
+  }),
+  eventFinder: createRouter({
+    list: adminProcedure.query(({ ctx }) => listWatches(ctx)),
+    layers: adminProcedure
+      .input(organizationId)
+      .query(({ ctx, input }) => layersOfOrganization(ctx, input.organizationId)),
+    save: adminProcedure
+      .input(watchInput)
+      .mutation(({ ctx, input }) => saveWatch(ctx, ctx.session.user.id, input)),
+    setActive: adminProcedure
+      .input(z.object({ id: z.string().min(1), active: z.boolean() }))
+      .mutation(({ ctx, input }) => setWatchActive(ctx, input)),
+    remove: adminProcedure
+      .input(z.object({ id: z.string().min(1) }))
+      .mutation(({ ctx, input }) => removeWatch(ctx, input.id)),
+    runNow: adminProcedure
+      .input(z.object({ id: z.string().min(1) }))
+      .mutation(({ ctx, input }) => runWatchNow(ctx, input.id)),
+    runStatus: adminProcedure
+      .input(z.object({ jobId: z.string().min(1) }))
+      .query(({ ctx, input }) => runStatus(ctx, input.jobId)),
+    found: adminProcedure
+      .input(
+        z.object({ id: z.string().min(1), limit: z.number().int().min(1).max(100).default(50) }),
+      )
+      .query(({ ctx, input }) => foundEvents(ctx, input)),
   }),
   pins: createRouter({
     list: adminProcedure

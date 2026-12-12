@@ -42,6 +42,7 @@ export {
 export { reconcileOrders } from "./services/orders/reconcile";
 export { keepUnlocksAlive, syncUnlocks } from "./services/catalog/unlock-chain";
 export { dropDueHotspots } from "./services/artist/hotspots";
+export { runDueWatches, runWatch } from "./services/event-finder/run";
 export { expireVanityLinks } from "./services/artist/vanity-expire";
 export { checkDomains, liveDomainArtist } from "./services/domains";
 export { sweepStories } from "./services/feed/stories";

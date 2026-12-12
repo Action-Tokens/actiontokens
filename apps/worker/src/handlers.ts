@@ -3,6 +3,8 @@ import {
   type AgentRunPayload,
   createContext,
   dropDueHotspots,
+  runDueWatches,
+  runWatch,
   expireVanityLinks,
   checkDomains,
   importFacebookPost,
@@ -157,6 +159,18 @@ export function handlersFor(deps: WorkerDeps): Record<string, JobHandler> {
     "domains.check": async () => ({ result: await checkDomains(context()) }),
     // Drop pins in hotspots whose next drop is due; a failed drop is reported, the rest carry on.
     "hotspot.drop": async () => ({ result: await dropDueHotspots(context()) }),
+    // The daily event finder: every watch that is due (see services/event-finder), or one watch
+    // an admin ran by hand ("Run now"). Never retried: a retry would search again.
+    "event.finder": async (job) => {
+      // Google answers are kept for a month, so a venue is looked up once.
+      useGeoCache(deps.db);
+      const { watchId } = job.payload as { watchId?: unknown };
+      if (typeof watchId === "string") {
+        const result = await runWatch(context(), watchId, { jobId: job.id, force: true });
+        return { result };
+      }
+      return { result: await runDueWatches(context(), new Date(), job.id) };
+    },
     // Keep the contract's unlock records from being archived.
     "nft.keep-alive": async () => ({ result: await keepUnlocksAlive(context()) }),
 

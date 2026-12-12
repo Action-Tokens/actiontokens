@@ -100,6 +100,7 @@ export const OPERATION_LABELS: Record<string, string> = {
   "tags.generate": "Suggest tags",
   "agent.run": "Map assistant",
   "agent.web": "Map assistant: web search",
+  "agent.events": "Event finder: search",
   "map.plan": "Map editor: plan",
   "map.edit": "Map editor: edits",
   "map.look": "Map editor: look at the map",

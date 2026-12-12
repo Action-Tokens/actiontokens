@@ -31,6 +31,7 @@ const KIND: Record<string, string> = {
   "nft.unlocks": "NFT unlocks",
   "nft.keep-alive": "NFT records kept alive",
   "hotspot.drop": "Hotspot drops",
+  "event.finder": "Event finder",
   "vanity.expire": "Short links",
   "domains.check": "Custom domains",
 };

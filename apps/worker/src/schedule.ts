@@ -19,6 +19,8 @@ export const SCHEDULES: { type: JobType; everyMs: number }[] = [
   { type: "domains.check", everyMs: 15 * 60_000 },
   // Drop pins in hotspots whose next drop is due (see services/artist/hotspots).
   { type: "hotspot.drop", everyMs: 5 * 60_000 },
+  // Find events for the watches whose daily search is due (see services/event-finder).
+  { type: "event.finder", everyMs: 15 * 60_000 },
   // Keep the NFT contract's unlock records alive (archived after months untouched).
   { type: "nft.keep-alive", everyMs: 7 * 24 * 60 * 60_000 },
 ];

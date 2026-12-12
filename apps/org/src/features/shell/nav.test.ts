@@ -81,6 +81,7 @@ describe("portal navigation", () => {
       "Admins",
       "Pin review",
       "All maps",
+      "Event finder",
       "Mural review",
       "Story review",
       "Bounties",

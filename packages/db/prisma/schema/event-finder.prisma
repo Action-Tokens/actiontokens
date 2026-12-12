@@ -1,0 +1,64 @@
+/// A daily event search for an organization and an area, set up by an admin (docs/event-finder). Every
+/// day at `runHour` in `timeZone` the worker finds upcoming events there and drops a live event pin
+/// for the organization at each venue.
+model EventWatch {
+  id             String    @id @default(cuid())
+  organizationId       String
+  organization         Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// The admin who set it up.
+  createdById    String
+  areaName       String
+  latitude       Float
+  longitude      Float
+  radiusKm       Float
+  /// What to look for; none means all kinds of events.
+  interests      String[]  @default([])
+  maxPinsPerRun  Int       @default(10)
+  timeZone       String    @default("America/Chicago")
+  /// The local hour (0-23) of the daily run.
+  runHour        Int       @default(6)
+  /// Claims each pin allows; 0 is unlimited.
+  claimLimit     Int       @default(0)
+  autoCollect    Boolean   @default(false)
+  layerId        String?
+  layer          PinLayer? @relation(fields: [layerId], references: [id], onDelete: SetNull)
+  active         Boolean   @default(true)
+  nextRunAt      DateTime  @default(now())
+  lastRunAt      DateTime?
+  lastRunSummary Json?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  found FoundEvent[]
+
+  @@index([active, nextRunAt])
+  @@index([organizationId])
+  @@map("event_watches")
+}
+
+/// An event the finder pinned for an organization. Kept when the pin is deleted, so a deleted event never
+/// comes back; unique per organization and fingerprint, so two runs can't both pin it.
+model FoundEvent {
+  id          String     @id @default(cuid())
+  watchId     String
+  watch       EventWatch @relation(fields: [watchId], references: [id], onDelete: Cascade)
+  organizationId    String
+  fingerprint String
+  title       String
+  startDate   DateTime
+  endDate     DateTime
+  venueName   String?
+  address     String?
+  latitude    Float
+  longitude   Float
+  gPlaceId    String?
+  url         String?
+  pinId       String?
+  eventId     String?
+  createdAt   DateTime   @default(now())
+
+  @@unique([organizationId, fingerprint])
+  @@index([watchId, createdAt])
+  @@index([organizationId, startDate])
+  @@map("found_events")
+}
