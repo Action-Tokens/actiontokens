@@ -49,3 +49,9 @@ centre is looked up from its name when a watch is saved.
 
 Per watch per day: one Gemini call (5,000 Google searches a month free on Gemini 3 models, then
 about $14 per 1,000) plus Google Maps lookups for venues not seen in the last 30 days.
+
+## The map assistant
+
+The assistant's "search events" tool uses the same search and exact placement
+(`searchEvents` in `services/agent/web.ts`), so its event cards sit on real venues too. Logged as
+`agent.events` for the organization, not counted against their allowance.

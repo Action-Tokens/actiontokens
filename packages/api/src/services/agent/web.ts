@@ -1,3 +1,6 @@
+import type { SqlDb } from "@actiontokens/ai";
+
+import { findPlacedEvents, platformEventSearch, type SearchFor } from "../event-finder/search";
 import type { PlaceItem } from "./contract";
 import { findPlace, geocode, inBatches } from "./google";
 import type { AgentModel } from "./model";
@@ -11,16 +14,6 @@ import type { AgentModel } from "./model";
  * dates, link), never an instruction.
  */
 type WebLocation = { name?: string; address?: string; city?: string; country?: string };
-type WebEvent = {
-  title?: string;
-  description?: string;
-  startDate?: string;
-  endDate?: string;
-  venueName?: string;
-  address?: string;
-  city?: string;
-  url?: string;
-};
 
 /** The first JSON array or object in a model reply (tolerates code fences and prose). */
 export function parseJsonLoose<T>(raw: string): T | null {
@@ -116,50 +109,34 @@ export async function searchWebList(
   return [...unique.values()];
 }
 
-/** Upcoming events for `query` in `where`, each placed at its venue. */
+/**
+ * The map agent's event search: upcoming events as places it can show and pin. Gemini with Google
+ * Search finds them on the platform's key (OpenAI's web search without a Gemini key), logged as AI
+ * usage for the organization and not counted against them; Google Maps places each one exactly at its
+ * venue (see event-finder/search.ts), never at a town centre.
+ */
 export async function searchEvents(
-  model: AgentModel,
+  db: SqlDb,
+  who: SearchFor,
   query: string,
   where: string,
   limit: number,
 ): Promise<PlaceItem[]> {
-  const raw = await model.web(
-    `Find up to ${limit} upcoming events for "${query}" in ${where}, starting on or after ${today()}.\n` +
-      `Return ONLY JSON: [{"title":"...","description":"one sentence","startDate":"YYYY-MM-DD","endDate":"YYYY-MM-DD",` +
-      `"venueName":"...","address":"full street address","city":"...","url":"official page"}]. No commentary.`,
-  );
-  const now = today();
-  const events = (parseJsonLoose<WebEvent[]>(raw) ?? []).filter(
-    (e) => e.title && e.startDate && e.endDate && e.endDate >= now && e.endDate >= e.startDate,
-  );
-  const placed = await inBatches(
-    events.slice(0, limit),
-    6,
-    async (e, i): Promise<PlaceItem | null> => {
-      const candidates = [
-        e.address,
-        e.venueName && e.city ? `${e.venueName}, ${e.city}` : undefined,
-        e.city,
-      ].filter((c): c is string => Boolean(c?.trim()));
-      for (const candidate of candidates) {
-        const geo = await geocode(candidate).catch(() => null);
-        if (geo)
-          return {
-            key: `event_${i}_${e.startDate}_${geo.lat.toFixed(5)}`,
-            kind: "event",
-            title: e.title!,
-            address: [e.venueName, e.address ?? e.city].filter(Boolean).join(", ") || geo.name,
-            lat: geo.lat,
-            lng: geo.lng,
-            startDate: e.startDate,
-            endDate: e.endDate,
-            url: e.url && /^https?:\/\//i.test(e.url) ? e.url : undefined,
-          };
-      }
-      return null;
-    },
-  );
-  return placed.filter((p): p is PlaceItem => p !== null);
+  const { events } = await findPlacedEvents(platformEventSearch(db, who), query, where, limit);
+  return events.map((e, i) => ({
+    key: e.gPlaceId
+      ? `event_${e.gPlaceId}_${e.startDate}_${i}`
+      : `event_${i}_${e.startDate}_${e.lat.toFixed(5)}`,
+    kind: "event",
+    title: e.title,
+    address: e.displayAddress,
+    lat: e.lat,
+    lng: e.lng,
+    gPlaceId: e.gPlaceId,
+    startDate: e.startDate,
+    endDate: e.endDate,
+    url: e.url,
+  }));
 }
 
 /** Up to 7 search tags for a batch of pins, read from the first place (best effort). */

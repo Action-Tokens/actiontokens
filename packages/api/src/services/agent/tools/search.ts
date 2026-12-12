@@ -184,7 +184,17 @@ export const searchTools = [
     label: (a) => `Finding upcoming ${a.query} in ${areaName(a.where)}…`,
     run: async (a, run) => {
       const area = (await resolveArea(a.where))!;
-      const found = await searchEvents(run.model, a.query, area.name, a.limit);
+      const owner = await run.ctx.db.organization.findUnique({
+        where: { id: run.artist.id },
+        select: { userId: true },
+      });
+      const found = await searchEvents(
+        run.ctx.db,
+        { userId: owner?.userId ?? run.artist.id, jobId: run.agentJobId },
+        a.query,
+        area.name,
+        a.limit,
+      );
       // Venues just outside an outline still matter for events: keep anything in the area's box.
       const items = await flagPinned(
         run,
