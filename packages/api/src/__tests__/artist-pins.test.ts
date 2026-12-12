@@ -4,6 +4,7 @@ import type { Db } from "@actiontokens/db";
 
 import { suggestPinTags } from "../services/ai/generate";
 import type { AiModel } from "../services/ai/model";
+import { fakeRunner } from "./fake-runner";
 import {
   addSpot,
   createPin,
@@ -138,7 +139,6 @@ function setup(
         .fn()
         .mockResolvedValue(over.owner === undefined ? { fanTokenItemId: "ft1" } : over.owner),
     },
-    aiUsage: { findUnique: vi.fn().mockResolvedValue(null), upsert: vi.fn().mockResolvedValue({}) },
     $transaction: vi.fn(),
   };
   db.$transaction.mockImplementation((work: (tx: typeof db) => unknown) =>
@@ -715,11 +715,11 @@ describe("AI tag suggestions", () => {
     edit: vi.fn(),
   });
 
-  it("cleans the tags, caches them and counts one generation", async () => {
+  it("cleans the tags and caches them", async () => {
     const { ctx, db } = setup();
     const result = await suggestPinTags(
       ctx,
-      model([" Street Art ", "#dhaka", "dhaka", "", "x".repeat(41), "live music"]),
+      fakeRunner(model([" Street Art ", "#dhaka", "dhaka", "", "x".repeat(41), "live music"])),
       actor,
       input,
     );
@@ -727,22 +727,23 @@ describe("AI tag suggestions", () => {
     expect(db.pinTagCache.upsert).toHaveBeenCalledWith(
       expect.objectContaining({ where: { title: "secret-show|dhaka" } }),
     );
-    expect(db.aiUsage.upsert).toHaveBeenCalledTimes(1);
   });
 
-  it("answers a repeat from the cache without using allowance", async () => {
+  it("answers a repeat from the cache without calling the AI", async () => {
     const { ctx, db } = setup();
     db.pinTagCache.findUnique.mockResolvedValue({ tags: ["cached"] });
     const fake = model(["new"]);
-    await expect(suggestPinTags(ctx, fake, actor, input)).resolves.toEqual({ tags: ["cached"] });
+    await expect(suggestPinTags(ctx, fakeRunner(fake), actor, input)).resolves.toEqual({
+      tags: ["cached"],
+    });
     expect(fake.fill).not.toHaveBeenCalled();
-    expect(db.aiUsage.upsert).not.toHaveBeenCalled();
   });
 
-  it("says so when nothing usable came back, and doesn't charge", async () => {
+  it("says so when nothing usable came back", async () => {
     const { ctx, db } = setup();
-    await expect(suggestPinTags(ctx, model(null), actor, input)).rejects.toThrow(/didn't suggest/i);
-    expect(db.aiUsage.upsert).not.toHaveBeenCalled();
+    await expect(suggestPinTags(ctx, fakeRunner(model(null)), actor, input)).rejects.toThrow(
+      /didn't suggest/i,
+    );
     expect(db.pinTagCache.upsert).not.toHaveBeenCalled();
   });
 });

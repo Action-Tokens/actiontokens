@@ -3,8 +3,7 @@ import { z } from "zod";
 import { shapePathSchema } from "@actiontokens/ar-core/pin-look";
 import { AppError, ErrorCodes } from "@actiontokens/errors";
 
-import { openaiModel } from "../../services/ai/model";
-import { withAiQuota } from "../../services/ai/quota";
+import { runWithModel } from "../../services/ai/quota";
 import {
   decodeDataUrl,
   enhanceSilhouette,
@@ -86,11 +85,15 @@ export const shapesRouter = createRouter({
         ...(input.referenceImage ? [decodeDataUrl(input.referenceImage)] : []),
         ...(input.referenceUrl ? [await fetchReference(input.referenceUrl)] : []),
       ];
-      const image = await withAiQuota(
+      const image = await runWithModel(
         ctx,
-        { userId: ctx.session.user.id, unlimited: ctx.session.user.role === "ADMIN" },
-        "image",
-        () => generateSilhouette(openaiModel, input.description, references),
+        {
+          userId: ctx.session.user.id,
+          unlimited: ctx.session.user.role === "ADMIN",
+          operation: "silhouette.draw",
+          slot: "image",
+        },
+        (model) => generateSilhouette(model, input.description, references),
       );
       return { image };
     }),
@@ -109,11 +112,15 @@ export const shapesRouter = createRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const image = await withAiQuota(
+      const image = await runWithModel(
         ctx,
-        { userId: ctx.session.user.id, unlimited: ctx.session.user.role === "ADMIN" },
-        "image",
-        () => enhanceSilhouette(openaiModel, input.path, input.instruction),
+        {
+          userId: ctx.session.user.id,
+          unlimited: ctx.session.user.role === "ADMIN",
+          operation: "silhouette.enhance",
+          slot: "image",
+        },
+        (model) => enhanceSilhouette(model, input.path, input.instruction),
       );
       return { image };
     }),

@@ -257,6 +257,15 @@ export type AgentRunPayload = {
   agentJobId: string;
   /** The person's IANA time zone, so "today" and "this weekend" mean their dates. */
   timeZone?: string;
+  /** Which key and model the run uses (decided when it was queued; no secrets). */
+  ai?: {
+    source: "user" | "platform";
+    provider: "openai" | "gemini";
+    model: string;
+    isAdmin: boolean;
+    userId: string;
+    billing: "user" | "free" | "admin" | "coins";
+  };
 };
 
 /** What a finished run leaves in its AgentJob: its steps and the saved answer. */

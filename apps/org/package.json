@@ -13,6 +13,7 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@actiontokens/ai": "workspace:*",
     "@actiontokens/api": "workspace:*",
     "@actiontokens/ar-core": "workspace:*",
     "@actiontokens/auth": "workspace:*",

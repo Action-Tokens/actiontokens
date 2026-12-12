@@ -1,0 +1,4 @@
+{
+  "extends": "@actiontokens/tsconfig/library.json",
+  "include": ["src"]
+}

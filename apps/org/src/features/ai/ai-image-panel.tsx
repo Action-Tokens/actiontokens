@@ -11,7 +11,7 @@ import { cn } from "@actiontokens/ui/lib/cn";
 
 import { api } from "~/trpc/react";
 
-import { AiQuota } from "./shared";
+import { aiErrorToast, AiQuota } from "./shared";
 
 const ASPECT_CLASS = {
   square: "aspect-square max-w-64",
@@ -47,7 +47,7 @@ export function AiImagePanel({
       setUrl(result.url);
       void utils.ai.usage.invalidate();
     },
-    onError: (error) => toast.error(error.message),
+    onError: aiErrorToast,
   });
 
   if (!open) {

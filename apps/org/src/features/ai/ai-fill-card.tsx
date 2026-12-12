@@ -12,7 +12,7 @@ import { useFormCard } from "@actiontokens/ui/patterns/form-card";
 
 import { api } from "~/trpc/react";
 
-import { AiQuota, localNow } from "./shared";
+import { aiErrorToast, AiQuota, localNow } from "./shared";
 
 /**
  * "Fill with AI" at the top of a create form: describe it in a sentence and
@@ -40,7 +40,7 @@ export function AiFillCard<F extends FillForm>({
       setUndo(() => apply(result as FillResult<F>) ?? null);
       toast.success("Filled in. Review everything before you save.");
     },
-    onError: (error) => toast.error(error.message),
+    onError: aiErrorToast,
   });
 
   const ready = prompt.trim().length >= 3;

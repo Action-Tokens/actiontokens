@@ -27,7 +27,7 @@ import {
 
 import { api } from "~/trpc/react";
 
-import { AiQuota } from "./shared";
+import { aiErrorToast, AiQuota } from "./shared";
 
 type Mode = "write" | "improve" | "shorter" | "longer" | "fun" | "professional";
 const REWRITES: { mode: Mode; label: string; icon: typeof PenLine }[] = [
@@ -61,7 +61,7 @@ export function AiTextButton({
 }) {
   const [previous, setPrevious] = useState<string | null>(null);
   const write = api.ai.writeField.useMutation({
-    onError: (error) => toast.error(error.message),
+    onError: aiErrorToast,
     onSuccess: ({ text }, request) => {
       setPrevious(request.current ?? "");
       onChange(text);

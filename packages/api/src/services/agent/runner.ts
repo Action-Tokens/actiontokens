@@ -1,7 +1,7 @@
 import type { Context } from "../../context";
 import { type ArtistContext, loadArtistContext } from "./context";
 import type { AgentBlock, AgentJobResult, AgentRunPayload } from "./contract";
-import { AGENT_MODEL, type AgentModel, type Item } from "./model";
+import { type AgentModel, type Item } from "./model";
 import { systemPrompt } from "./prompt";
 import { Run, type ResultSet } from "./run";
 import { loadHistory, saveAnswer } from "./store";
@@ -138,7 +138,7 @@ export async function runAgent(
       }
     }
   } catch (error) {
-    console.error("[agent] run failed", { agentJobId, model: AGENT_MODEL, error });
+    console.error("[agent] run failed", { agentJobId, error });
     reading.done();
     run.step("Something went wrong").fail();
     answer = SORRY;

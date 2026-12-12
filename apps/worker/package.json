@@ -13,6 +13,7 @@
     "backfill:music": "tsx --env-file-if-exists=.env.local src/backfill-music.ts"
   },
   "dependencies": {
+    "@actiontokens/ai": "workspace:*",
     "@actiontokens/api": "workspace:*",
     "@actiontokens/db": "workspace:*",
     "@actiontokens/errors": "workspace:*",

@@ -1,70 +1,47 @@
-import { AppError, ErrorCodes, isAppError } from "@actiontokens/errors";
+import { freeUsesLeft, runAi, type Slot } from "@actiontokens/ai";
+import type { SqlDb } from "@actiontokens/ai";
 
 import type { Context } from "../../context";
-import { friendlyProviderError } from "./model";
-
-/** The free daily allowance, per person and UTC day (applicants and artists alike). Admins aren't limited. */
-export const AI_DAILY_LIMIT = { text: 50, image: 10 } as const;
-export type AiKind = keyof typeof AI_DAILY_LIMIT;
-
-type QuotaCtx = Pick<Context, "db">;
-type Who = { userId: string; unlimited: boolean };
-
-/** Midnight UTC of `now`, the key of the day's counter. */
-const dayOf = (now: Date) =>
-  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-
-export async function aiRemaining(ctx: QuotaCtx, who: Who, now = new Date()) {
-  if (who.unlimited)
-    return { text: null, image: null, limit: AI_DAILY_LIMIT, unlimited: true as const };
-  const used = await ctx.db.aiUsage.findUnique({
-    where: { userId_day: { userId: who.userId, day: dayOf(now) } },
-    select: { text: true, image: true },
-  });
-  return {
-    text: Math.max(0, AI_DAILY_LIMIT.text - (used?.text ?? 0)),
-    image: Math.max(0, AI_DAILY_LIMIT.image - (used?.image ?? 0)),
-    limit: AI_DAILY_LIMIT,
-    unlimited: false as const,
-  };
-}
+import { modelFor, type AiModel } from "./model";
 
 /**
- * Run `work` if the person has allowance left, and count it only when it
- * succeeds, so a failed generation costs nothing.
+ * Every AI call in the portal goes through `AiRunner`: it picks the person's own key, else one of
+ * their free daily uses on the platform's keys (see @actiontokens/ai), makes the model, and logs the
+ * call. Tests pass a runner that hands the work a fake model.
  */
-export async function withAiQuota<T>(
+type QuotaCtx = Pick<Context, "db">;
+
+/** Who is asking and what for. */
+export type AiAsk = {
+  userId: string;
+  /** Admins use the platform's keys and aren't limited. */
+  unlimited: boolean;
+  operation: string;
+  slot?: Extract<Slot, "text" | "image">;
+};
+
+export type AiRunner = <T>(
   ctx: QuotaCtx,
-  who: Who,
-  kind: AiKind,
-  work: () => Promise<T>,
-  now = new Date(),
-): Promise<T> {
-  if (!who.unlimited) {
-    const left = await aiRemaining(ctx, who, now);
-    if ((left[kind] ?? 0) <= 0) {
-      throw new AppError(ErrorCodes.RATE_LIMITED, {
-        message: `You've used today's ${AI_DAILY_LIMIT[kind]} AI ${kind === "image" ? "images" : "generations"}. It resets at midnight UTC.`,
-      });
-    }
-  }
+  ask: AiAsk,
+  work: (model: AiModel) => Promise<T>,
+) => Promise<T>;
 
-  let result: T;
-  try {
-    result = await work();
-  } catch (error) {
-    if (isAppError(error)) throw error;
-    console.error("[ai]", error);
-    throw new AppError(ErrorCodes.AI_GENERATION_FAILED, { message: friendlyProviderError(error) });
-  }
+/** The real runner. */
+export const runWithModel: AiRunner = (ctx, ask, work) =>
+  runAi(
+    ctx.db,
+    {
+      userId: ask.userId,
+      isAdmin: ask.unlimited,
+      slot: ask.slot ?? "text",
+      operation: ask.operation,
+    },
+    (ai) => work(modelFor(ai)),
+  );
 
-  if (!who.unlimited) {
-    const day = dayOf(now);
-    await ctx.db.aiUsage.upsert({
-      where: { userId_day: { userId: who.userId, day } },
-      create: { userId: who.userId, day, [kind]: 1 },
-      update: { [kind]: { increment: 1 } },
-    });
-  }
-  return result;
+/** What the pill shows: the free uses left today and which kinds run on the person's own key. */
+export async function aiRemaining(ctx: QuotaCtx, who: { userId: string; unlimited: boolean }) {
+  if (who.unlimited) return { text: null, image: null, unlimited: true as const };
+  const left = await freeUsesLeft(ctx.db, who.userId);
+  return { text: left.text, image: left.image, unlimited: false as const };
 }

@@ -14,6 +14,24 @@ import {
 } from "../services/agent/conversations";
 import type { PlaceItem, ProposedAction } from "../services/agent/contract";
 
+const route = vi.hoisted(() => ({
+  source: "platform" as const,
+  provider: "openai" as const,
+  model: "gpt-5.4-mini",
+  isAdmin: false,
+  userId: "u1",
+  billing: "free" as const,
+}));
+const { routeForJob, refundJobRoute } = vi.hoisted(() => ({
+  routeForJob: vi.fn(),
+  refundJobRoute: vi.fn(),
+}));
+vi.mock("@actiontokens/ai", async (orig) => ({
+  ...(await orig<typeof import("@actiontokens/ai")>()),
+  routeForJob,
+  refundJobRoute,
+}));
+
 const svc = vi.hoisted(() => ({
   createPin: vi.fn(),
   setPinHidden: vi.fn(),
@@ -117,7 +135,6 @@ function setup() {
     },
     agentAction: { findFirst: vi.fn(), updateMany: vi.fn(), update: vi.fn() },
     pinLayer: { findUnique: vi.fn() },
-    aiUsage: { findUnique: vi.fn().mockResolvedValue(null), upsert: vi.fn().mockResolvedValue({}) },
   };
   const ctx = { db, activity: { set: vi.fn() } } as never;
   return { ctx, db, jobs };
@@ -450,7 +467,12 @@ describe("batch pins", () => {
 });
 
 describe("the chat", () => {
-  it("starts a conversation, queues one run, and counts the message", async () => {
+  beforeEach(() => {
+    routeForJob.mockReset().mockResolvedValue(route);
+    refundJobRoute.mockReset();
+  });
+
+  it("starts a conversation and queues one run on the key it was routed to", async () => {
     const { ctx, db, jobs } = setup();
     const sent = await sendMessage(ctx, artist, user, { text: "  Find parks in Austin  " });
     expect(sent).toMatchObject({ conversationId: "c1", jobId: "aj1" });
@@ -460,23 +482,40 @@ describe("the chat", () => {
       }),
     );
     expect(jobs[0]).toMatchObject({ type: "agent.run", maxAttempts: 1 });
-    expect(db.aiUsage.upsert).toHaveBeenCalled();
+    expect(jobs[0]!.payload).toMatchObject({ ai: route });
+    expect(routeForJob).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ userId: user.id, slot: "agent", operation: "agent.run" }),
+    );
   });
 
   it("stops at the daily limit without starting anything", async () => {
     const { ctx, db } = setup();
-    db.aiUsage.findUnique.mockResolvedValue({ text: 50, image: 0 });
+    routeForJob.mockRejectedValueOnce(
+      new AppError(ErrorCodes.AI_LIMIT_REACHED, {
+        message: "You've used today's 50 free AI uses.",
+      }),
+    );
     await expect(sendMessage(ctx, artist, user, { text: "hello there" })).rejects.toThrow(
       /today's 50/,
     );
     expect(db.agentConversation.create).not.toHaveBeenCalled();
   });
 
-  it("doesn't limit an admin", async () => {
-    const { ctx, db } = setup();
-    db.aiUsage.findUnique.mockResolvedValue({ text: 500, image: 0 });
+  it("asks for an admin's run as an admin, so nothing is counted", async () => {
+    const { ctx } = setup();
     await sendMessage(ctx, artist, { ...user, role: "ADMIN" }, { text: "hello there" });
-    expect(db.aiUsage.upsert).not.toHaveBeenCalled();
+    expect(routeForJob).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ isAdmin: true }),
+    );
+  });
+
+  it("gives the free use back when the run can't be queued", async () => {
+    const { ctx, db } = setup();
+    db.agentJob.create.mockRejectedValueOnce(new Error("db down"));
+    await expect(sendMessage(ctx, artist, user, { text: "hello there" })).rejects.toThrow();
+    expect(refundJobRoute).toHaveBeenCalledTimes(1);
   });
 
   it("only continues your own conversation", async () => {

@@ -309,12 +309,83 @@ model LastFmAccount {
 /// How many AI generations an artist has used on a UTC day (the free daily allowance).
 model AiUsage {
   /// Per person, so applicants (no artist yet) and artists share one allowance
-  userId String
-  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  day    DateTime @db.Date
-  text   Int      @default(0)
-  image  Int      @default(0)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day       DateTime @db.Date
+  text      Int      @default(0)
+  image     Int      @default(0)
+  /// Free music clips, full songs and videos used today (docs/ai)
+  musicClip Int      @default(0)
+  musicSong Int      @default(0)
+  video     Int      @default(0)
 
   @@id([userId, day])
   @@map("ai_usage")
+}
+
+/// One AI call, with its tokens and cost (docs/ai). Written by @bandcoin/ai for every call.
+model AiCall {
+  id                String   @id
+  createdAt         DateTime @default(now())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// What it was for: "ai.fill", "studio.video", "agent.run"…
+  operation         String
+  provider          String   @default("openai")
+  /// "user" (their own key) or "platform"
+  keySource         String   @default("platform")
+  /// True when it ran on the free daily allowance (counts toward the platform's daily free budget)
+  isFree            Boolean  @default(false)
+  model             String
+  inputTokens       Int      @default(0)
+  cachedInputTokens Int      @default(0)
+  outputTokens      Int      @default(0)
+  reasoningTokens   Int      @default(0)
+  images            Int      @default(0)
+  /// Music clips / songs / videos / live minutes this call made
+  units             Int      @default(0)
+  costMicroUsd      Int      @default(0)
+  durationMs        Int      @default(0)
+  status            String   @default("ok")
+  error             String?
+  jobId             String?
+  generationId      String?
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@index([jobId])
+  @@map("ai_calls")
+}
+
+/// A person's own OpenAI or Gemini key, encrypted with AI_KEYS_ENCRYPTION_KEY (docs/ai).
+model AiProviderKey {
+  id            String    @id
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider      String
+  encryptedKey  String
+  last4         String
+  status        String    @default("ok")
+  statusMessage String?
+  checkedAt     DateTime?
+  lastUsedAt    DateTime?
+  models        Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([userId, provider])
+  @@map("ai_provider_keys")
+}
+
+/// The provider and model a person picked for one kind of work (text, image, agent, music, video).
+model AiModelChoice {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slot      String
+  provider  String
+  model     String
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, slot])
+  @@map("ai_model_choices")
 }

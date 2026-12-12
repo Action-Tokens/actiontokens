@@ -1,3 +1,4 @@
+import { jobAi, runAi } from "@actiontokens/ai";
 import {
   type AgentRunPayload,
   createContext,
@@ -6,7 +7,8 @@ import {
   checkDomains,
   importFacebookPost,
   type ImportPayload,
-  openaiAgentModel,
+  agentModelForCall,
+  agentModelForJob,
   pinTags,
   placePhoto,
   runAgent,
@@ -62,8 +64,17 @@ export function handlersFor(deps: WorkerDeps): Record<string, JobHandler> {
           message: "agent.run needs its run details",
         });
       useGeoCache(deps.db);
-      const result = await runAgent(context(), payload as AgentRunPayload, {
-        model: openaiAgentModel,
+      const run = payload as AgentRunPayload;
+      // The key was decided when the message was queued (see routeForJob): the person's own key,
+      // or a free use. Without a route (a job queued before this existed) the run is refused.
+      if (!run.ai)
+        throw new AppError(ErrorCodes.VALIDATION_FAILED, {
+          message: "agent.run has no AI route; ask again.",
+        });
+      const result = await runAgent(context(), run, {
+        model: agentModelForJob(
+          jobAi(deps.db, { slot: "agent", operation: "agent.run", jobId: run.agentJobId }, run.ai),
+        ),
       });
       return { result, target: { type: "AgentJob", id: payload.agentJobId } };
     },
@@ -94,14 +105,32 @@ export function handlersFor(deps: WorkerDeps): Record<string, JobHandler> {
             url: place.url ?? `https://www.google.com/maps/place/?q=place_id:${place.gPlaceId}`,
           };
         },
-        tags: (place) =>
-          pinTags(openaiAgentModel, {
-            title: place.title,
-            description: place.description,
-            latitude: place.latitude,
-            longitude: place.longitude,
-            type: "LANDMARK",
-          }),
+        // Shared tags are background work: the platform's key, logged to the owner, not counted.
+        tags: async (place) => {
+          const owner = await deps.db.pinBatchJob.findUnique({
+            where: { id: batchId },
+            select: { organization: { select: { userId: true } } },
+          });
+          if (!owner) return [];
+          return runAi(
+            deps.db,
+            {
+              userId: owner.organization.userId,
+              isAdmin: false,
+              platformOnly: true,
+              slot: "agent",
+              operation: "agent.web",
+            },
+            (ai) =>
+              pinTags(agentModelForCall(ai), {
+                title: place.title,
+                description: place.description,
+                latitude: place.latitude,
+                longitude: place.longitude,
+                type: "LANDMARK",
+              }),
+          );
+        },
       });
       return { result, target: { type: "PinBatchJob", id: batchId } };
     },

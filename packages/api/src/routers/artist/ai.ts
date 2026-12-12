@@ -9,8 +9,7 @@ import {
   WRITE_MODES,
   writeField,
 } from "../../services/ai/generate";
-import { openaiModel } from "../../services/ai/model";
-import { aiRemaining } from "../../services/ai/quota";
+import { aiRemaining, runWithModel } from "../../services/ai/quota";
 import { AppError, ErrorCodes } from "@actiontokens/errors";
 
 import { artistProcedure, authedProcedure, createRouter } from "../../trpc";
@@ -72,7 +71,7 @@ export const aiRouter = createRouter({
     .mutation(({ ctx, input }) =>
       fillForm(
         ctx,
-        openaiModel,
+        runWithModel,
         { organization: ctx.artist, unlimited: ctx.session.user.role === "ADMIN" },
         input,
       ),
@@ -92,7 +91,7 @@ export const aiRouter = createRouter({
     .mutation(({ ctx, input }) =>
       writeField(
         ctx,
-        openaiModel,
+        runWithModel,
         { organization: actorOf(ctx.aiActor, input.context), unlimited: ctx.unlimited },
         input,
       ),
@@ -109,7 +108,7 @@ export const aiRouter = createRouter({
     .mutation(({ ctx, input }) =>
       generateImage(
         ctx,
-        openaiModel,
+        runWithModel,
         { organization: actorOf(ctx.aiActor, {}), unlimited: ctx.unlimited },
         input,
       ),
@@ -126,7 +125,7 @@ export const aiRouter = createRouter({
     .mutation(({ ctx, input }) =>
       suggestTokenCodes(
         ctx,
-        openaiModel,
+        runWithModel,
         { organization: actorOf(ctx.aiActor, input), unlimited: ctx.unlimited },
         input,
       ),
@@ -144,7 +143,7 @@ export const aiRouter = createRouter({
     .mutation(({ ctx, input }) =>
       suggestPinTags(
         ctx,
-        openaiModel,
+        runWithModel,
         { organization: ctx.artist, unlimited: ctx.session.user.role === "ADMIN" },
         input,
       ),

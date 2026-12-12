@@ -9,6 +9,7 @@ import {
   Globe,
   Link2,
   Share2,
+  Sparkles,
   SlidersHorizontal,
   UserRound,
   Wallet,
@@ -31,6 +32,7 @@ import { VANITY_HOST } from "../domain/host";
 import { FAN_APP_URL } from "../shell/links";
 
 import { AccountsTab, FanTokenTab } from "./account-tabs";
+import { AiCreditsView } from "../ai/ai-credits-view";
 import { AiAppsTab } from "./ai-apps-tab";
 import { BalancesTab } from "./balances-tab";
 import { FacebookTab } from "./facebook-tab";
@@ -49,6 +51,7 @@ const TABS = [
   { id: "accounts", label: "Accounts", icon: Wallet },
   { id: "balances", label: "Balances", icon: Coins },
   { id: "facebook", label: "Facebook", icon: Share2 },
+  { id: "ai", label: "AI & credits", icon: Sparkles },
   { id: "ai-apps", label: "AI apps", icon: Bot },
   { id: "preferences", label: "Preferences", icon: SlidersHorizontal },
 ] as const;
@@ -175,6 +178,14 @@ function Settings({ profile }: { profile: Profile }) {
               description="Copy new posts from a Facebook page into your Action Tokens posts. Nothing is posted to Facebook."
             >
               <FacebookTab />
+            </SettingsSection>
+          </TabsContent>
+          <TabsContent value="ai">
+            <SettingsSection
+              title="AI & credits"
+              description="Your free daily AI uses, your own OpenAI or Gemini keys, and what you've used."
+            >
+              <AiCreditsView />
             </SettingsSection>
           </TabsContent>
           <TabsContent value="ai-apps">

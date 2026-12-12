@@ -2,7 +2,7 @@ import type { Prisma } from "@actiontokens/db";
 import { AppError, ErrorCodes, isAppError } from "@actiontokens/errors";
 
 import type { Context, SessionUser } from "../../context";
-import { withAiQuota } from "../ai/quota";
+import { refundJobRoute, routeForJob, type JobAiRoute, type SqlDb } from "@actiontokens/ai";
 import { enqueueJob } from "../jobs/queue";
 import { executeAction } from "./actions";
 import { batchStatus } from "./batch";
@@ -187,49 +187,59 @@ export async function sendMessage(
     throw new AppError(ErrorCodes.VALIDATION_FAILED, {
       message: `Write a message of up to ${MAX_TEXT.toLocaleString("en-US")} characters.`,
     });
-  return withAiQuota(
-    ctx,
-    { userId: user.id, unlimited: user.role === "ADMIN" },
-    "text",
-    async () => {
-      const conversation = input.conversationId
-        ? await ownConversation(ctx, artist, user, input.conversationId)
-        : await ctx.db.agentConversation.create({
-            data: { organizationId: artist.id, userId: user.id, title: text.slice(0, 80) },
-            select: { id: true, title: true },
-          });
-      if (input.answer) await markAnswered(ctx, conversation.id, input.answer);
+  // The key is decided now (the person's own, else one free use), so a refused run costs nothing
+  // and the worker needn't ask again. A run that can't be queued gives the free use back.
+  const request = {
+    userId: user.id,
+    isAdmin: user.role === "ADMIN",
+    slot: "agent" as const,
+    operation: "agent.run",
+  };
+  const route = await routeForJob(ctx.db, request);
+  return startRun(route).catch(async (error: unknown) => {
+    await refundJobRoute(ctx.db, request, route);
+    throw error;
+  });
 
-      const userMessage = await ctx.db.agentMessage.create({
-        data: { conversationId: conversation.id, role: "user", text },
-        select: messageSelect,
-      });
-      await ctx.db.agentConversation.update({
-        where: { id: conversation.id },
-        data: { updatedAt: new Date() },
-      });
+  async function startRun(route: JobAiRoute) {
+    const conversation = input.conversationId
+      ? await ownConversation(ctx, artist, user, input.conversationId)
+      : await ctx.db.agentConversation.create({
+          data: { organizationId: artist.id, userId: user.id, title: text.slice(0, 80) },
+          select: { id: true, title: true },
+        });
+    if (input.answer) await markAnswered(ctx, conversation.id, input.answer);
 
-      const agentJob = await ctx.db.agentJob.create({
-        data: { organizationId: artist.id, status: "QUEUED", payload: {} },
-        select: { id: true },
-      });
-      const payload: AgentRunPayload = {
-        conversationId: conversation.id,
-        organizationId: artist.id,
-        agentJobId: agentJob.id,
-        timeZone: input.timeZone,
-      };
-      await ctx.db.agentJob.update({ where: { id: agentJob.id }, data: { payload } });
-      // One attempt: the person can simply ask again, and a retry could answer twice.
-      await enqueueJob(ctx.db, AGENT_JOB, payload, { maxAttempts: 1 });
-      ctx.activity.set({ targetType: "AgentJob", targetId: agentJob.id });
-      return {
-        conversationId: conversation.id,
-        jobId: agentJob.id,
-        userMessage: toMessage(userMessage),
-      };
-    },
-  );
+    const userMessage = await ctx.db.agentMessage.create({
+      data: { conversationId: conversation.id, role: "user", text },
+      select: messageSelect,
+    });
+    await ctx.db.agentConversation.update({
+      where: { id: conversation.id },
+      data: { updatedAt: new Date() },
+    });
+
+    const agentJob = await ctx.db.agentJob.create({
+      data: { organizationId: artist.id, status: "QUEUED", payload: {} },
+      select: { id: true },
+    });
+    const payload: AgentRunPayload = {
+      conversationId: conversation.id,
+      organizationId: artist.id,
+      agentJobId: agentJob.id,
+      timeZone: input.timeZone,
+      ai: route,
+    };
+    await ctx.db.agentJob.update({ where: { id: agentJob.id }, data: { payload } });
+    // One attempt: the person can simply ask again, and a retry could answer twice.
+    await enqueueJob(ctx.db, AGENT_JOB, payload, { maxAttempts: 1 });
+    ctx.activity.set({ targetType: "AgentJob", targetId: agentJob.id });
+    return {
+      conversationId: conversation.id,
+      jobId: agentJob.id,
+      userMessage: toMessage(userMessage),
+    };
+  }
 }
 
 /** A run still going after this long was lost (the worker restarted). */

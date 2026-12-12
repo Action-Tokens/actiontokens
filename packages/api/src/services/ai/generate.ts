@@ -7,8 +7,8 @@ import { normalizeAssetCode, validateAssetCode } from "@actiontokens/utils/asset
 import type { Context } from "../../context";
 import { tagName } from "../artist/pins";
 import { FILL_SCHEMAS, type FillForm, type FillResult, FORM_BRIEF } from "./forms";
-import type { AiModel, ImageSize } from "./model";
-import { withAiQuota } from "./quota";
+import type { ImageSize } from "./model";
+import type { AiAsk, AiRunner } from "./quota";
 
 type GenerateCtx = Pick<Context, "db">;
 /** The signed-in artist; the allowance belongs to their account (userId). */
@@ -43,12 +43,21 @@ const contextBlock = (context: Record<string, string>) => {
     : "The form is empty so far.";
 };
 
-const who = ({ organization, unlimited }: Who) => ({ userId: organization.userId, unlimited });
+const ask = (
+  { organization, unlimited }: Who,
+  operation: string,
+  slot: AiAsk["slot"] = "text",
+): AiAsk => ({
+  userId: organization.userId,
+  unlimited,
+  operation,
+  slot,
+});
 
 /** "Fill with AI": one description becomes every field of a form, for the artist to review. */
 export async function fillForm<F extends FillForm>(
   ctx: GenerateCtx,
-  model: AiModel,
+  run: AiRunner,
   actor: Who,
   input: {
     form: F;
@@ -59,7 +68,7 @@ export async function fillForm<F extends FillForm>(
   },
 ): Promise<FillResult<F>> {
   const schema = FILL_SCHEMAS[input.form];
-  return withAiQuota(ctx, who(actor), "text", async () => {
+  return run(ctx, ask(actor, "ai.fill"), async (model) => {
     const filled = await model.fill({
       system: `You fill in the form for ${FORM_BRIEF[input.form]} on Action Tokens, a platform where artists sell music and collectibles to fans. ${artistLine(actor.organization)}
 It is now ${input.now} (${input.timeZone}). Choose sensible defaults for anything the artist didn't specify, and dates in the future.
@@ -88,7 +97,7 @@ const TASKS: Record<WriteMode, (field: string) => string> = {
 /** Write or rework one field, using the rest of the form as context. */
 export async function writeField(
   ctx: GenerateCtx,
-  model: AiModel,
+  run: AiRunner,
   actor: Who,
   input: {
     form: FillForm;
@@ -99,7 +108,7 @@ export async function writeField(
     context: Record<string, string>;
   },
 ) {
-  return withAiQuota(ctx, who(actor), "text", async () => {
+  return run(ctx, ask(actor, "ai.text"), async (model) => {
     const raw = await model.write({
       system: `You write copy for ${FORM_BRIEF[input.form]} on Action Tokens. ${artistLine(actor.organization)}
 ${RULES}
@@ -128,11 +137,11 @@ const SIZES: Record<"square" | "wide" | "portrait", ImageSize> = {
 /** Generate an image and store it with the artist's other uploads. */
 export async function generateImage(
   ctx: GenerateCtx,
-  model: AiModel,
+  run: AiRunner,
   actor: Who,
   input: { form: FillForm; prompt: string; aspect: keyof typeof SIZES },
 ) {
-  return withAiQuota(ctx, who(actor), "image", async () => {
+  return run(ctx, ask(actor, "ai.image", "image"), async (model) => {
     const bytes = await model.image({
       prompt: `${input.prompt}\n\nFor ${FORM_BRIEF[input.form]}. High quality, eye-catching, no words, letters, logos or watermarks.`,
       size: SIZES[input.aspect],
@@ -164,7 +173,7 @@ const tagSchema = z.object({
  */
 export async function suggestPinTags(
   ctx: GenerateCtx,
-  model: AiModel,
+  run: AiRunner,
   actor: Who,
   input: { title: string; description: string; type: string; place: string },
 ) {
@@ -175,7 +184,7 @@ export async function suggestPinTags(
   });
   if (cached) return { tags: cached.tags };
 
-  return withAiQuota(ctx, who(actor), "text", async () => {
+  return run(ctx, ask(actor, "tags.generate"), async (model) => {
     const filled = await model.fill({
       system: `You write search tags for a pin on a music map. ${artistLine(actor.organization)}
 Tags are short lowercase phrases of 1-3 words that fans would search for. No hashtags, no duplicates, nothing the artist didn't hint at.`,
@@ -213,11 +222,11 @@ const codeSchema = z.object({
 /** Three fan token codes that fit the artist's name, checked against the code rules. */
 export async function suggestTokenCodes(
   ctx: GenerateCtx,
-  model: AiModel,
+  run: AiRunner,
   actor: Who,
   input: { name: string; bio: string },
 ) {
-  return withAiQuota(ctx, who(actor), "text", async () => {
+  return run(ctx, ask(actor, "ai.text"), async (model) => {
     const filled = await model.fill({
       system: `You suggest the code of a music artist's fan token on Stellar. Fans hold it to join the artist's memberships.
 Codes are 4-12 capital letters or digits, easy to say, clearly tied to the artist (a short form of the name, a nickname, or name + FANS / CLUB / CREW). Never ACTION, XLM, USDC or USD.`,

@@ -1,0 +1,31 @@
+{
+  "name": "@actiontokens/ai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI providers (OpenAI, Gemini): which key and model a call uses (a person's own key, else the free daily allowance on the platform's keys), the calls themselves, and the usage log.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./catalog": "./src/catalog.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@actiontokens/errors": "workspace:*",
+    "@google/genai": "catalog:",
+    "openai": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@actiontokens/eslint-config": "workspace:*",
+    "@actiontokens/tsconfig": "workspace:*",
+    "@actiontokens/vitest-config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

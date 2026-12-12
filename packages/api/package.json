@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "catalog:",
+    "@actiontokens/ai": "workspace:*",
     "@actiontokens/ar-core": "workspace:*",
     "@actiontokens/auth": "workspace:*",
     "@actiontokens/chain": "workspace:*",

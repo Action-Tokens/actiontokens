@@ -89,6 +89,7 @@ describe("portal navigation", () => {
       "Collection reports",
       "Alerts",
       "Jobs",
+      "AI usage",
       "Settings",
       "Activity",
     ]);
