@@ -43,5 +43,12 @@ export {
   type JobAiRoute,
 } from "./run";
 export { webSearchText } from "./search";
-export { completeStructured, completeText, logGemini, type TextOptions } from "./text";
+export {
+  completeChat,
+  completeStructured,
+  completeText,
+  logGemini,
+  type ChatTurn,
+  type TextOptions,
+} from "./text";
 export { recordAiUsage, type UsageLogger, type UsageRow, type UsageScope } from "./usage";

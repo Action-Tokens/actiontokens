@@ -27,16 +27,18 @@ export const PROVIDER_INFO: Record<
  * - text: writing, form filling, tags
  * - image: AI images and pin silhouettes
  * - agent: the map assistant (needs tool calling, so OpenAI only for now)
+ * - map: the map editor's Ask AI (a large strict answer format, so OpenAI only for now)
  * - music: Studio music (Lyria, Google)
  * - video: Studio video (Google)
  */
-export const SLOTS = ["text", "image", "agent", "music", "video"] as const;
+export const SLOTS = ["text", "image", "agent", "map", "music", "video"] as const;
 export type Slot = (typeof SLOTS)[number];
 
 export const SLOT_INFO: Record<Slot, { label: string; hint: string }> = {
   text: { label: "Text", hint: "Writing, form filling and tags" },
   image: { label: "Images", hint: "AI images and pin silhouettes" },
   agent: { label: "Map assistant", hint: "The assistant that places pins on the map" },
+  map: { label: "Map editor", hint: "Ask AI in the map editor" },
   music: { label: "Music", hint: "Studio music: clips, songs and live jams" },
   video: { label: "Video", hint: "Studio video" },
 };
@@ -47,13 +49,16 @@ export const CURATED: Record<Provider, Record<Slot, readonly string[]>> = {
     text: ["gpt-5.4-mini", "gpt-4o-mini", "gpt-4o"],
     image: ["gpt-image-2"],
     agent: ["gpt-5.4-mini"],
+    map: ["gpt-5.4-mini"],
     music: [],
     video: [],
   },
   gemini: {
     text: ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"],
     image: ["gemini-3.1-flash-image", "gemini-3.1-flash-lite-image", "gemini-3-pro-image"],
+    // Offered only once it passes a test against the editor's answer format.
     agent: [],
+    map: [],
     music: ["lyria-3-clip-preview", "lyria-3-pro-preview"],
     video: ["gemini-omni-1.1-flash"],
   },
@@ -68,7 +73,7 @@ export const providerServes = (provider: Provider, slot: Slot) =>
  * includes audio, embedding and video models; this keeps the ones that make sense.
  */
 export function modelFitsSlot(provider: Provider, id: string, slot: Slot): boolean {
-  if (slot === "agent" || slot === "music" || slot === "video")
+  if (slot === "agent" || slot === "map" || slot === "music" || slot === "video")
     return CURATED[provider][slot].includes(id);
   const isImage =
     provider === "openai" ? /^(gpt-image|dall-e)/.test(id) : /image|nano-banana/.test(id);
@@ -95,6 +100,9 @@ export const OPERATION_LABELS: Record<string, string> = {
   "tags.generate": "Suggest tags",
   "agent.run": "Map assistant",
   "agent.web": "Map assistant: web search",
+  "map.plan": "Map editor: plan",
+  "map.edit": "Map editor: edits",
+  "map.look": "Map editor: look at the map",
   "studio.image": "Studio image",
   "studio.video": "Studio video",
   "studio.text": "Studio writing",

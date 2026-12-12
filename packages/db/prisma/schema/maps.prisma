@@ -1,0 +1,77 @@
+/// A map an organization designed in the map editor (docs/map-editor), or a site-wide one made by an
+/// admin (organizationId null). The draft is a MapDoc (@actiontokens/map-style); publishing builds it into
+/// a light and a dark Mapbox style that viewers load.
+model CustomMap {
+  id       String  @id @default(cuid())
+  /// The owner. Null = a site-wide map (made and managed by admins).
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  name        String
+  description String?
+  /// TemplateId in @actiontokens/map-style
+  template    String
+
+  // ── draft ──
+  /// MapDoc (@actiontokens/map-style)
+  draft          Json
+  /// optimistic concurrency, +1 on each save
+  draftRev       Int      @default(0)
+  draftUpdatedAt DateTime @default(now())
+  draftUpdatedBy String?
+
+  // ── published ──
+  /// BuiltMap = buildMap() output: { light, dark, view? }
+  published        Json?
+  publishedVersion Int       @default(0)
+  publishedAt      DateTime?
+  publishedBy      String?
+  /// The owner's default map. At most one live map per owner (partial unique index in SQL).
+  isLive           Boolean   @default(false)
+
+  thumbnailUrl String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  versions CustomMapVersion[]
+
+  @@index([organizationId])
+  @@map("custom_maps")
+}
+
+/// One published version of a CustomMap (rollback / history).
+model CustomMapVersion {
+  id          String    @id @default(cuid())
+  mapId       String
+  map         CustomMap @relation(fields: [mapId], references: [id], onDelete: Cascade)
+  version     Int
+  /// the MapDoc that was published
+  doc         Json
+  /// what buildMap produced
+  built       Json
+  note        String?
+  publishedBy String
+  createdAt   DateTime  @default(now())
+
+  @@unique([mapId, version])
+  @@map("custom_map_versions")
+}
+
+/// One "Ask AI" request in the map editor: queued by the API, run by the worker, read back by
+/// polling. `result` holds live progress (steps) while it runs, then the proposed edits.
+model MapStyleJob {
+  id        String    @id @default(cuid())
+  /// Who asked; only they can read it back.
+  userId    String
+  mapId     String
+  status    JobStatus @default(QUEUED)
+  payload   Json
+  result    Json?
+  error     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@map("map_style_jobs")
+}

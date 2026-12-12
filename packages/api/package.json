@@ -24,6 +24,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "catalog:",
     "@actiontokens/ai": "workspace:*",
+    "@actiontokens/map-style": "workspace:*",
     "@actiontokens/ar-core": "workspace:*",
     "@actiontokens/auth": "workspace:*",
     "@actiontokens/chain": "workspace:*",

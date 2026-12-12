@@ -50,6 +50,7 @@ export function defaultModel(provider: Provider, slot: Slot): string {
     const text = env.OPENAI_TEXT_MODEL ?? "gpt-5.4-mini";
     if (slot === "image") return env.OPENAI_IMAGE_MODEL ?? "gpt-image-2";
     if (slot === "agent") return env.OPENAI_AGENT_MODEL ?? text;
+    if (slot === "map") return env.OPENAI_MAP_MODEL ?? text;
     return text;
   }
   if (slot === "image") return env.GEMINI_IMAGE_MODEL ?? CURATED.gemini.image[0]!;
@@ -301,20 +302,21 @@ export type JobAiRoute = {
   userId: string;
   /**
    * Who pays: `user` their own key, `free` the free daily allowance (one use already taken),
-   * `admin` the platform unlimited, `coins` the platform's key paid for with Studio coins.
+   * `admin` the platform's key with nothing counted (admins, or work part of an earlier use), `coins` the platform's key paid for with Studio coins.
    */
   billing: "user" | "free" | "admin" | "coins";
 };
 
 /**
  * Decide a job's key before it's queued: the person's own key if they have a usable one, else one
- * free use is taken now, else AI_LIMIT_REACHED. With `allowCoins` (Studio), a person who has no
+ * free use is taken now, else AI_LIMIT_REACHED. With `uncounted` the job is part of something
+ * already counted (running a reviewed plan): no free use is taken or given back. With `allowCoins` (Studio), a person who has no
  * free use left is not refused: the job runs on the platform's key and the caller charges coins.
  */
 export async function routeForJob(
   db: SqlDb,
   req: AiRequest,
-  opts: { allowCoins?: boolean } = {},
+  opts: { allowCoins?: boolean; uncounted?: boolean } = {},
 ): Promise<JobAiRoute> {
   const force = { provider: req.provider, model: req.model };
   if (!req.isAdmin) {
@@ -342,7 +344,7 @@ export async function routeForJob(
     isAdmin: req.isAdmin,
     userId: req.userId,
   };
-  if (req.isAdmin) return { ...base, billing: "admin" };
+  if (req.isAdmin || opts.uncounted) return { ...base, billing: "admin" };
   const kind = kindOf(req);
   const denied = await takeFreeUse(db, req, kind);
   if (!denied) return { ...base, billing: "free" };

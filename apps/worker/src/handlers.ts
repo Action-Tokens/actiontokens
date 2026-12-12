@@ -11,6 +11,7 @@ import {
   agentModelForJob,
   pinTags,
   placePhoto,
+  processMapStyleJob,
   runAgent,
   runPinBatch,
   useGeoCache,
@@ -77,6 +78,16 @@ export function handlersFor(deps: WorkerDeps): Record<string, JobHandler> {
         ),
       });
       return { result, target: { type: "AgentJob", id: payload.agentJobId } };
+    },
+    // One "Ask AI" request in the map editor (plan, edits or a look). Never retried: ask again.
+    "map.style": async (job) => {
+      const { mapStyleJobId } = job.payload as { mapStyleJobId?: unknown };
+      if (typeof mapStyleJobId !== "string")
+        throw new AppError(ErrorCodes.VALIDATION_FAILED, {
+          message: "map.style needs a mapStyleJobId",
+        });
+      await processMapStyleJob(deps.db, mapStyleJobId);
+      return { target: { type: "MapStyleJob", id: mapStyleJobId } };
     },
     // Copies one new post from an artist's Facebook page (photos re-hosted). Safe to repeat: one post, once.
     "facebook.import": async (job) => {

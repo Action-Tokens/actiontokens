@@ -24,6 +24,7 @@ export type JobType =
   | "vanity.expire"
   | "pins.batch"
   | "agent.run"
+  | "map.style"
   | "facebook.import"
   | "stories.sweep"
   | "resale.verify"
@@ -41,6 +42,7 @@ export const JOB_TYPES: readonly JobType[] = [
   "vanity.expire",
   "pins.batch",
   "agent.run",
+  "map.style",
   "facebook.import",
   "stories.sweep",
   "resale.verify",

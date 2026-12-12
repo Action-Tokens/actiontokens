@@ -105,7 +105,7 @@ const READY_TOOLS: NavGroup[] = [
         icon: Map,
         label: "Map & pins",
         shortLabel: "Map",
-        also: ["/hotspots"],
+        also: ["/hotspots", "/maps"],
         except: ["/pins/manage", "/pins/shapes", "/pins/templates"],
       },
       {

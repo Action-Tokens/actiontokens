@@ -64,6 +64,7 @@ model Organization {
   pinShapes          PinShape[]
   pinTemplates       PinTemplate[]
   pinBatchJobs       PinBatchJob[]
+  customMaps         CustomMap[]
   bounties           Bounty[]
   royaltyPayouts     RoyaltyPayout[]
   agentJobs          AgentJob[]

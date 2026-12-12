@@ -72,6 +72,8 @@ export const CREATOR_FILE_TYPES: readonly string[] = [
   "application/vnd.google-apps.document",
   "application/vnd.google-apps.spreadsheet",
   "text/plain",
+  // map data (the map editor's uploaded GeoJSON)
+  "application/geo+json",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   "application/vnd.ms-excel",
   "text/csv",

@@ -8,6 +8,7 @@ import type { IControl } from "mapbox-gl";
 import { forwardRef, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import MapGL, { useControl, useMap, type MapProps, type MapRef } from "react-map-gl/mapbox";
 
+import type { StyleSpecification } from "@actiontokens/map-style";
 import { cn } from "@actiontokens/ui/lib/cn";
 
 import { MAPBOX_TOKEN } from "../mapbox";
@@ -180,6 +181,16 @@ export const BaseMap = forwardRef<
     controlsInset?: string;
     /** Show terrain whatever the Layers choice. */
     forceTerrain?: boolean;
+    /**
+     * The organization's live custom map (Map designs): its style replaces the map type, and the
+     * Layers button and terrain are hidden. The map is made again when the version changes.
+     */
+    customMap?: {
+      id: string;
+      version: number;
+      name: string;
+      style: Record<"light" | "dark", StyleSpecification>;
+    } | null;
   }
 >(function BaseMap(
   {
@@ -190,6 +201,7 @@ export const BaseMap = forwardRef<
     controlsPosition = "bottom-right",
     controlsInset,
     forceTerrain = false,
+    customMap,
     ...props
   },
   ref,
@@ -199,7 +211,30 @@ export const BaseMap = forwardRef<
   const base = useMapBase();
   // The Layers panel, opened at the current view (its previews show this place).
   const [layersAt, setLayersAt] = useState<PreviewView | null>(null);
+  // A custom map imports Mapbox Standard; until its style has loaded, adding a source throws, so
+  // children wait for `load`.
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const styleKey = customMap ? `${customMap.id}@${customMap.version}` : "base";
   const inner = useRef<MapRef | null>(null);
+  // A new style remounts the map where the camera is now (swapping one under live layers throws).
+  const keyed = useRef<{ key: string; view?: MapProps["initialViewState"] }>({ key: styleKey });
+  if (keyed.current.key !== styleKey) {
+    const m = inner.current;
+    const c = m?.getCenter();
+    keyed.current = {
+      key: styleKey,
+      view:
+        m && c
+          ? {
+              longitude: c.lng,
+              latitude: c.lat,
+              zoom: m.getZoom(),
+              bearing: m.getBearing(),
+              pitch: m.getPitch(),
+            }
+          : undefined,
+    };
+  }
   const setRef = (m: MapRef | null) => {
     inner.current = m;
     if (typeof ref === "function") ref(m);
@@ -220,7 +255,10 @@ export const BaseMap = forwardRef<
   const is3d = mode === "3d";
   const full = controls === true;
   const withLocate = locate ?? full;
-  const { initialViewState, maxPitch, ...rest } = props;
+  const { initialViewState: given, maxPitch, onLoad, ...rest } = props;
+  const initialViewState = keyed.current.view ?? given;
+  const theme = resolvedTheme === "dark" ? "dark" : "light";
+  const ready = !customMap || loadedKey === styleKey;
   return (
     <div
       className={cn(
@@ -232,9 +270,10 @@ export const BaseMap = forwardRef<
       style={controlsInset ? ({ "--ctrl-inset": controlsInset } as CSSProperties) : undefined}
     >
       <MapGL
+        key={styleKey}
         ref={setRef}
         mapboxAccessToken={MAPBOX_TOKEN}
-        mapStyle={mapStyleFor(mode, resolvedTheme === "dark" ? "dark" : "light", base)}
+        mapStyle={customMap ? customMap.style[theme] : mapStyleFor(mode, theme, base)}
         style={{ width: "100%", height: "100%" }}
         attributionControl={false}
         fadeDuration={0}
@@ -248,18 +287,22 @@ export const BaseMap = forwardRef<
             : undefined
         }
         maxPitch={is3d ? (maxPitch ?? MAX_PITCH_3D) : 0}
+        onLoad={(e) => {
+          setLoadedKey(styleKey);
+          onLoad?.(e);
+        }}
         {...rest}
       >
         <FollowContainerSize />
         <ApplyMapMode mode={mode} />
-        <MapTerrain force={forceTerrain} />
+        {(!customMap || forceTerrain) && <MapTerrain force={forceTerrain} />}
         {/* Keyed by corner: Mapbox only places a control when it is added, so a new corner needs new controls. */}
         {controls ? (
           <>
             <MapControls key={`zoom-${controlsPosition}`} position={controlsPosition}>
-              {withLocate && <UserLocationLayer />}
+              {withLocate && ready && <UserLocationLayer />}
             </MapControls>
-            {full && (
+            {full && !customMap && (
               <LayersButton
                 key={`layers-${controlsPosition}`}
                 position={controlsPosition}
@@ -268,9 +311,9 @@ export const BaseMap = forwardRef<
             )}
           </>
         ) : (
-          withLocate && <UserLocationLayer />
+          withLocate && ready && <UserLocationLayer />
         )}
-        {children}
+        {ready && children}
       </MapGL>
       {layersAt && (
         <MapStylePanel

@@ -81,6 +81,16 @@ export function PinsMap({ toolbarStart }: { toolbarStart?: ReactNode } = {}) {
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [zoom, setZoom] = useState(0);
   const pins = api.pins.pins.useQuery();
+  // The organization's live custom map (Map designs), if they have published one.
+  const live = api.customMap.live.useQuery(undefined, { staleTime: 60_000 });
+  const customMap = live.data
+    ? {
+        id: live.data.id,
+        version: live.data.version,
+        name: live.data.name,
+        style: { light: live.data.built.light, dark: live.data.built.dark },
+      }
+    : null;
   const allHotspots = api.hotspots.hotspots.useQuery();
   // The layer you work in, plus any switched on with an eye; what is made goes in the layer picked.
   const layer = useSelectedLayer((state) => state.id);
@@ -292,6 +302,7 @@ export function PinsMap({ toolbarStart }: { toolbarStart?: ReactNode } = {}) {
       <div className="absolute inset-y-0 right-0 left-0 sm:-left-(--side-w)">
         <BaseMap
           ref={map}
+          customMap={customMap}
           // Bottom-right, above the "Ask the map" button.
           controlsPosition="bottom-right"
           controlsInset="4.5rem"
@@ -406,6 +417,12 @@ export function PinsMap({ toolbarStart }: { toolbarStart?: ReactNode } = {}) {
             <DraftAreaLayer feature={draftArea.feature} />
           )}
         </BaseMap>
+        <Link
+          href="/maps"
+          className="bg-surface text-fg absolute bottom-3 left-3 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm"
+        >
+          Map designs
+        </Link>
       </div>
 
       {drawing ? (
