@@ -23,6 +23,13 @@ model User {
   role              UserRole  @default(FAN)
   /// e.g. "wallet", "email", "google", "apple"
   signUpMethod      String?
+  /// A confirmed real email for accounts whose `email` is an Apple Hide My Email address.
+  /// `email` itself stays untouched: custodial signing is keyed by it.
+  contactEmail      String?   @unique
+  /// Set when the welcome window is finished or skipped; null means it may still show.
+  onboardedAt       DateTime?
+  termsAcceptedAt   DateTime?
+  termsVersion      String?
   signedUpFromApp   Boolean   @default(false)
   showCollection    Boolean   @default(true)
   /// Set by an admin: can't sign in or do anything until unsuspended
@@ -78,10 +85,43 @@ model User {
   eventComments        EventComment[]
   announcementComments AnnouncementComment[]
   aiUsages             AiUsage[]
+  emailCodes           EmailCode[]
+  emailAliases         EmailAlias[]
   mcpTokens            McpToken[]
   storyViews           StoryView[]
 
   @@map("users")
+}
+
+/// A 6-digit code sent to confirm a real email in the welcome window.
+/// Only the hash is kept; a code is single-use and expires after 10 minutes.
+model EmailCode {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email      String
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  /// Set when the right code is entered; lets "continue as existing" proceed.
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@map("email_codes")
+}
+
+/// An Apple Hide My Email address that signs in to another account: the one that owns
+/// the real email the person confirmed in the welcome window.
+model EmailAlias {
+  /// The private-relay address Apple gives this app.
+  email     String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("email_aliases")
 }
 
 enum ChainAccountKind {

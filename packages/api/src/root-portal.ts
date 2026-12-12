@@ -33,9 +33,11 @@ import { vanityRouter } from "./routers/artist/vanity";
 import { domainRouter } from "./routers/artist/domain";
 import { portalStatusRouter } from "./routers/artist/portal";
 import { createRouter } from "./trpc";
+import { welcomeRouter } from "./routers/welcome";
 
 /** The artist portal's API (org.action-tokens.com, including /admin). */
 export const portalRouter = createRouter({
+  welcome: welcomeRouter,
   notifications: notificationsRouter,
   hotspots: hotspotsRouter,
   layers: layersRouter,

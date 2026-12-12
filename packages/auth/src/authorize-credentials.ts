@@ -66,6 +66,9 @@ export async function authorizeCredentials(db: Db, input: unknown): Promise<Auth
           message: "Firebase: Error (auth/unverified-email).",
         });
       }
+      // Only an email Firebase has verified can open someone else's account.
+      const confirmed = await confirmedOnHiddenAccount(db, user.email);
+      if (confirmed) return signedIn(confirmed, credential.walletType);
       const publicKey = await custodialPublicKey({ email, uid: user.uid, fromAppSign });
       return signedIn(
         await findOrCreateUser(db, {
@@ -94,7 +97,13 @@ export async function authorizeCredentials(db: Db, input: unknown): Promise<Auth
     case WalletType.google:
     case WalletType.facebook: {
       const { token, email, fromAppSign } = credential;
-      const { uid } = await verifyFirebaseIdToken(token);
+      const decoded = await verifyFirebaseIdToken(token);
+      const { uid } = decoded;
+      // The email Google/Facebook vouched for (in the verified token), not the one the client sent.
+      const confirmed = decoded.email_verified
+        ? await confirmedOnHiddenAccount(db, decoded.email)
+        : null;
+      if (confirmed) return signedIn(confirmed, credential.walletType);
       const publicKey = await custodialPublicKey({ uid, email, fromAppSign });
       return signedIn(
         await findOrCreateUser(db, {
@@ -111,18 +120,36 @@ export async function authorizeCredentials(db: Db, input: unknown): Promise<Auth
       const { appleToken, token, fromAppSign } = credential;
       let uid: string;
       let email = credential.email;
+      /** The sign-in email as Apple/Firebase vouched for it, when they did. */
+      let vouched: string | undefined;
+      /** The sign-in email from the verified token: never the client's. */
+      let tokenEmail: string | undefined;
       if (token) {
-        ({ uid } = await verifyFirebaseIdToken(token));
+        const decoded = await verifyFirebaseIdToken(token);
+        uid = decoded.uid;
+        tokenEmail = decoded.email;
+        email = decoded.email ?? email;
+        if (decoded.email_verified) vouched = decoded.email;
       } else if (appleToken) {
         // The account comes from the Apple token itself, not from the email the client sent.
         const firebaseUser = await getOrCreateFirebaseUserFromApple(appleToken);
         uid = firebaseUser.uid;
+        tokenEmail = firebaseUser.email;
         email = firebaseUser.email ?? email;
+        if (firebaseUser.emailVerified) vouched = firebaseUser.email;
       } else {
         throw new AppError(ErrorCodes.WALLET_AUTH_FAILED, {
           message: "Apple sign-in sent no token.",
         });
       }
+      // A Hide My Email address joined to the account of the real email (the welcome window's
+      // "continue as that account") signs in there. Looked up only by the token's email: a
+      // client-sent one could name someone else's hidden address and open their account.
+      const joined = tokenEmail ? await aliasedUser(db, tokenEmail) : null;
+      if (joined) return signedIn(joined, credential.walletType);
+      // A public Apple email that a Hide My Email account confirmed as its own.
+      const confirmed = await confirmedOnHiddenAccount(db, vouched);
+      if (confirmed) return signedIn(confirmed, credential.walletType);
       const publicKey = await custodialPublicKey({ uid, email, fromAppSign });
       return signedIn(
         await findOrCreateUser(db, {
@@ -153,6 +180,38 @@ export async function authorizeCredentials(db: Db, input: unknown): Promise<Auth
       );
     }
   }
+}
+
+/** The account a Hide My Email address was joined to (`EmailAlias`), if any. */
+async function aliasedUser(db: Db, email: string) {
+  const alias = await db.emailAlias.findUnique({
+    where: { email: email.trim().toLowerCase() },
+    include: { user: true },
+  });
+  return alias?.user ?? null;
+}
+
+/**
+ * One person, one account: the Hide My Email account that confirmed this email as its real one
+ * (the welcome window), when no account signs in with the email itself yet. Signing in with
+ * Google, Facebook, email + password or a public Apple email then opens that account instead of
+ * making a second one.
+ *
+ * Callers pass only an email the provider verified, never the client's.
+ */
+async function confirmedOnHiddenAccount(db: Db, email: string | null | undefined) {
+  const clean = email?.trim().toLowerCase();
+  if (!clean || clean.endsWith("@privaterelay.appleid.com")) return null;
+  const owner = await db.user.findFirst({
+    where: { email: { equals: clean, mode: "insensitive" } },
+    select: { id: true },
+  });
+  if (owner) return null; // that account is the one; the usual path finds it
+  const user = await db.user.findFirst({
+    where: { contactEmail: { equals: clean, mode: "insensitive" } },
+  });
+  // Its own (hidden) email stays the session's: custodial signing is keyed by it.
+  return user?.email ? user : null;
 }
 
 const invalidSignature = () =>

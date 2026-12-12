@@ -4,6 +4,7 @@ import type { Db } from "@actiontokens/db";
 import { AppError, ErrorCodes } from "@actiontokens/errors";
 
 const mocks = vi.hoisted(() => ({
+  signInWithEmailAndPassword: vi.fn(),
   verifyLoginChallenge: vi.fn(),
   verifyFirebaseIdToken: vi.fn(),
   getOrCreateFirebaseUserFromApple: vi.fn(),
@@ -13,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("axios", () => ({ default: { get: mocks.axiosGet } }));
 vi.mock("firebase/auth", () => ({
   sendEmailVerification: vi.fn(),
-  signInWithEmailAndPassword: vi.fn(),
+  signInWithEmailAndPassword: mocks.signInWithEmailAndPassword,
 }));
 vi.mock("@albedo-link/signature-verification", () => ({ verifyMessageSignature: () => false }));
 vi.mock("@actiontokens/wallet/firebase", () => ({ firebaseAuth: {} }));
@@ -40,7 +41,8 @@ const row = {
 };
 
 const db = {
-  user: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
+  user: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+  emailAlias: { findUnique: vi.fn() },
   activityLog: { create: vi.fn() },
 };
 const asDb = db as unknown as Db;
@@ -155,6 +157,170 @@ describe("authorizeCredentials", () => {
     ).rejects.toMatchObject({
       code: "WALLET_AUTH_FAILED",
     });
+  });
+});
+
+describe("one person, one account: the email a Hide My Email account confirmed", () => {
+  const HIDDEN = {
+    ...row,
+    id: "uhidden",
+    walletAddress: "G".padEnd(56, "H"),
+    email: "x7k2@privaterelay.appleid.com",
+  };
+  /** No account signs in with sam@gmail.com; the hidden one confirmed it. */
+  const confirmedByHidden = () =>
+    db.user.findFirst.mockImplementation(({ where }: { where: Record<string, unknown> }) =>
+      Promise.resolve("contactEmail" in where ? HIDDEN : null),
+    );
+
+  it("Google with that email opens the Hide My Email account", async () => {
+    confirmedByHidden();
+    mocks.verifyFirebaseIdToken.mockResolvedValue({
+      uid: "g1",
+      email: "sam@gmail.com",
+      email_verified: true,
+    });
+    const user = await authorizeCredentials(asDb, {
+      walletType: "google",
+      token: "t",
+      email: "sam@gmail.com",
+    });
+    expect(user).toMatchObject({ id: "uhidden", email: HIDDEN.email, walletType: "google" });
+    expect(mocks.axiosGet).not.toHaveBeenCalled();
+    expect(db.user.create).not.toHaveBeenCalled();
+  });
+
+  it("email + password with that verified email opens it too", async () => {
+    confirmedByHidden();
+    mocks.signInWithEmailAndPassword.mockResolvedValue({
+      user: { uid: "e1", email: "sam@gmail.com", emailVerified: true },
+    });
+    const user = await authorizeCredentials(asDb, {
+      walletType: "emailPass",
+      email: "sam@gmail.com",
+      password: "password-1",
+    });
+    expect(user).toMatchObject({ id: "uhidden" });
+  });
+
+  it("Apple with the email shared (not hidden) opens it too", async () => {
+    confirmedByHidden();
+    mocks.getOrCreateFirebaseUserFromApple.mockResolvedValue({
+      uid: "a1",
+      email: "sam@gmail.com",
+      emailVerified: true,
+    });
+    const user = await authorizeCredentials(asDb, {
+      walletType: "apple",
+      appleToken: "apple-token",
+      email: "sam@gmail.com",
+    });
+    expect(user).toMatchObject({ id: "uhidden", walletType: "apple" });
+  });
+
+  it("trusts only the email the provider verified, never the one the client sent", async () => {
+    mocks.verifyFirebaseIdToken.mockResolvedValue({
+      uid: "g2",
+      email: "attacker@gmail.com",
+      email_verified: true,
+    });
+    db.user.findFirst.mockImplementation(({ where }: { where: Record<string, unknown> }) =>
+      Promise.resolve(
+        "contactEmail" in where && JSON.stringify(where).includes("sam@gmail.com") ? HIDDEN : null,
+      ),
+    );
+    const user = await authorizeCredentials(asDb, {
+      walletType: "google",
+      token: "t",
+      email: "sam@gmail.com",
+    });
+    expect(user.id).not.toBe("uhidden");
+  });
+
+  it("ignores an email the provider did not verify", async () => {
+    confirmedByHidden();
+    mocks.verifyFirebaseIdToken.mockResolvedValue({
+      uid: "g4",
+      email: "sam@gmail.com",
+      email_verified: false,
+    });
+    const user = await authorizeCredentials(asDb, {
+      walletType: "google",
+      token: "t",
+      email: "sam@gmail.com",
+    });
+    expect(user.id).not.toBe("uhidden");
+  });
+
+  it("keeps the account that already signs in with the email, if there is one", async () => {
+    db.user.findFirst.mockImplementation(({ where }: { where: Record<string, unknown> }) =>
+      Promise.resolve("contactEmail" in where ? HIDDEN : { id: "uowner" }),
+    );
+    mocks.verifyFirebaseIdToken.mockResolvedValue({
+      uid: "g3",
+      email: "sam@gmail.com",
+      email_verified: true,
+    });
+    const user = await authorizeCredentials(asDb, {
+      walletType: "google",
+      token: "t",
+      email: "sam@gmail.com",
+    });
+    expect(user.id).not.toBe("uhidden");
+  });
+
+  it("a suspended joined account stays locked out", async () => {
+    db.user.findFirst.mockImplementation(({ where }: { where: Record<string, unknown> }) =>
+      Promise.resolve("contactEmail" in where ? { ...HIDDEN, suspendedAt: new Date() } : null),
+    );
+    mocks.verifyFirebaseIdToken.mockResolvedValue({
+      uid: "g5",
+      email: "sam@gmail.com",
+      email_verified: true,
+    });
+    await expect(
+      authorizeCredentials(asDb, { walletType: "google", token: "t", email: "sam@gmail.com" }),
+    ).rejects.toMatchObject({ code: "AUTH_SUSPENDED" });
+  });
+});
+
+describe("Apple sign-in with a Firebase token (web re-sign-in after joining)", () => {
+  it("opens the joined account by the token's hidden email", async () => {
+    mocks.verifyFirebaseIdToken.mockResolvedValue({
+      uid: "f1",
+      email: "x7k2@privaterelay.appleid.com",
+      email_verified: true,
+    });
+    db.emailAlias.findUnique.mockResolvedValue({
+      user: { ...row, id: "usam", email: "sam@gmail.com" },
+    });
+    const user = await authorizeCredentials(asDb, {
+      walletType: "apple",
+      token: "firebase-token",
+      email: "x7k2@privaterelay.appleid.com",
+    });
+    expect(user).toMatchObject({ id: "usam", email: "sam@gmail.com" });
+  });
+
+  it("ignores a hidden address the client sent that isn't the token's", async () => {
+    mocks.verifyFirebaseIdToken.mockResolvedValue({
+      uid: "attacker",
+      email: "attacker@privaterelay.appleid.com",
+      email_verified: true,
+    });
+    db.emailAlias.findUnique.mockImplementation(({ where }: { where: { email: string } }) =>
+      Promise.resolve(
+        where.email === "victim@privaterelay.appleid.com"
+          ? { user: { ...row, id: "uvictim", email: "v@gmail.com" } }
+          : null,
+      ),
+    );
+    const user = await authorizeCredentials(asDb, {
+      walletType: "apple",
+      token: "firebase-token",
+      email: "victim@privaterelay.appleid.com",
+    });
+    expect(user.id).not.toBe("uvictim");
   });
 });
 

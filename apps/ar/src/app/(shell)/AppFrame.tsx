@@ -9,6 +9,8 @@ import { useState, type ReactNode } from "react";
 // wallet and payment toast uses, mounted once for every screen.
 import { ConnectWalletPopups } from "@actiontokens/wallet";
 
+import { WelcomeGate } from "~/components/welcome/welcome-gate";
+
 import { AuthGate } from "~/components/auth/AuthGate";
 import { SessionSync } from "~/components/auth/SessionSync";
 import { BootSequence } from "~/components/boot/BootSequence";
@@ -89,6 +91,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       {/* Outside the device frame: the dialog portals into the phone itself
           (data-ar-app-frame); the toasts sit above everything. */}
       <ConnectWalletPopups className="" />
+      <WelcomeGate />
     </SessionProvider>
   );
 }

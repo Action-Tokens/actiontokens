@@ -10,6 +10,8 @@
 export { ConnectWalletButton } from "./ui/connect-wallet-button";
 export { ConnectWalletDialog } from "./ui/connect-wallet-dialog";
 export { ConnectWalletPopups } from "./ui/connect-wallet-popups";
+export { WelcomeGate, type WelcomeClient } from "./ui/welcome-gate";
+export { resignInWithCurrentApple } from "./session/sign-in-with-credentials";
 
 // state
 export { useConnectWalletDialogStore, type DialogProfile } from "./state/connect-dialog-store";

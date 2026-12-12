@@ -1,5 +1,8 @@
 import { signIn } from "next-auth/react";
 
+import { firebaseAuth } from "../firebase/client";
+import { WalletType } from "../wallet-type";
+
 import type {
   AlbedoCredential,
   AppleCredential,
@@ -27,3 +30,16 @@ export const signInWithSocialProvider = ({ email, token, walletType }: SocialPro
 
 export const signInWithApple = ({ email, token, appleToken, walletType }: AppleCredential) =>
   signInWithCredentials({ email, token, appleToken, walletType });
+
+/**
+ * Starts a new session from the Apple login still held by Firebase in this browser. Used after
+ * the welcome window joins a Hide My Email login to the account of the real email: the server
+ * now resolves that login to the joined account. False when there's no Apple login here to reuse.
+ */
+export async function resignInWithCurrentApple(): Promise<boolean> {
+  const user = firebaseAuth.currentUser;
+  if (!user?.email) return false;
+  const token = await user.getIdToken(true);
+  const result = await signInWithApple({ email: user.email, token, walletType: WalletType.apple });
+  return Boolean(result?.ok);
+}

@@ -22,9 +22,11 @@ import { reactionRouter } from "./routers/app/reaction";
 import { resaleRouter } from "./routers/app/resale";
 import { searchRouter } from "./routers/app/search";
 import { createRouter } from "./trpc";
+import { welcomeRouter } from "./routers/welcome";
 
 /** The fan app's API. Each app gets only the routers it uses. */
 export const appRouter = createRouter({
+  welcome: welcomeRouter,
   account: accountRouter,
   artist: artistRouter,
   bounty: bountyRouter,

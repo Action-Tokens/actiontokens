@@ -12,9 +12,11 @@ import { pinRouter } from "./routers/ar/pin";
 import { arPostRouter } from "./routers/ar/post";
 import { subscribeRouter } from "./routers/ar/subscribe";
 import { createRouter } from "./trpc";
+import { welcomeRouter } from "./routers/welcome";
 
 /** The AR app's API: the map, collecting, the collection, bounties and the marketplace to browse (the fan app's routers). */
 export const arRouter = createRouter({
+  welcome: welcomeRouter,
   account: accountRouter,
   artist: artistRouter,
   bounty: bountyRouter,
