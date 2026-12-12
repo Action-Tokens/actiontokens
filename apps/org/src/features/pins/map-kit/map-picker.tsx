@@ -34,6 +34,7 @@ export function MapPicker({
   showInputs = true,
   onPlace,
   marker,
+  zoom: placeZoom = 15,
 }: {
   value: LatLng | null;
   onChange?: (point: LatLng) => void;
@@ -42,9 +43,11 @@ export function MapPicker({
   className?: string;
   showInputs?: boolean;
   /** Called with a name for the chosen point, for AI tag suggestions. */
-  onPlace?: (name: string) => void;
+  onPlace?: (name: string, address?: string) => void;
   /** The pin as it will look (its shape and picture), and where it touches the map */
   marker?: { node: ReactNode; anchor: "center" | "bottom" };
+  /** How close to fly to a chosen point (street level unless the form is about an area). */
+  zoom?: number;
 }) {
   const map = useRef<MapRef>(null);
   const editable = Boolean(onChange);
@@ -62,7 +65,7 @@ export function MapPicker({
     setDraft({ lat: value?.lat.toFixed(6) ?? "", lng: value?.lng.toFixed(6) ?? "" });
   }
 
-  const fly = (point: LatLng, zoom = 15) =>
+  const fly = (point: LatLng, zoom = placeZoom) =>
     map.current?.flyTo({
       center: [point.lng, point.lat],
       zoom: Math.max(zoom, map.current.getZoom()),
@@ -131,7 +134,7 @@ export function MapPicker({
             ref={map}
             controls="zoom"
             initialViewState={
-              value ? { latitude: value.lat, longitude: value.lng, zoom: 15 } : WORLD_VIEW
+              value ? { latitude: value.lat, longitude: value.lng, zoom: placeZoom } : WORLD_VIEW
             }
             onClick={
               editable
@@ -192,7 +195,7 @@ export function MapPicker({
                 className="flex-1"
                 onSelect={(place: Place) => {
                   set(place, true);
-                  onPlace?.(place.name);
+                  onPlace?.(place.name, place.address);
                 }}
                 proximity={value ?? undefined}
               />

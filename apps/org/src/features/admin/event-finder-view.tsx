@@ -37,6 +37,7 @@ import { EmptyState } from "@actiontokens/ui/patterns/empty-state";
 import { PageBody, PageHeader } from "@actiontokens/ui/patterns/page-header";
 import { StatusPill } from "@actiontokens/ui/patterns/status-pill";
 
+import { MapPicker } from "~/features/pins/map-kit/map-picker";
 import { timeAgo } from "~/lib/format";
 import { api, type RouterOutputs } from "~/trpc/react";
 
@@ -282,7 +283,7 @@ function Found({ id, timeZone }: { id: string; timeZone: string }) {
   );
 }
 
-/** Create or change a search. The area's centre is looked up from its name when saved. */
+/** Create or change a search. Its centre is picked on the map, else looked up from its name. */
 function WatchDialog({
   watch,
   onClose,
@@ -295,6 +296,10 @@ function WatchDialog({
   const organizations = api.admin.artists.list.useQuery({ status: "APPROVED" });
   const [organizationId, setOrganizationId] = useState(watch?.organizationId ?? "");
   const [areaName, setAreaName] = useState(watch?.areaName ?? "");
+  // The centre of the search; until one is picked, the typed name is looked up on save.
+  const [center, setCenter] = useState(
+    watch ? { lat: watch.latitude, lng: watch.longitude } : null,
+  );
   const [radiusKm, setRadiusKm] = useState(String(watch?.radiusKm ?? 25));
   const [interests, setInterests] = useState(watch?.interests.join(", ") ?? "");
   const [maxPins, setMaxPins] = useState(String(watch?.maxPinsPerRun ?? 10));
@@ -324,6 +329,8 @@ function WatchDialog({
       id: watch?.id,
       organizationId,
       areaName,
+      latitude: center?.lat,
+      longitude: center?.lng,
       radiusKm: Number(radiusKm),
       interests: interests
         .split(",")
@@ -377,8 +384,26 @@ function WatchDialog({
               </SelectContent>
             </Select>
           </label>
+          <div className="grid gap-1.5">
+            <p className="text-sm font-medium">Where</p>
+            <p className="text-fg-muted text-xs">
+              Search for the town or click its centre; only events within the radius get a pin.
+            </p>
+            <MapPicker
+              value={center}
+              radiusMetres={Number(radiusKm) >= 1 ? Number(radiusKm) * 1000 : undefined}
+              onChange={setCenter}
+              // Far enough out to see the whole radius.
+              zoom={Math.max(3, 13 - Math.log2(Math.max(1, Number(radiusKm) || 1)))}
+              onPlace={(name, address) => {
+                // With its state and country: "Davenport" alone names several towns.
+                if (!areaName.trim()) setAreaName([name, address].filter(Boolean).join(", ").slice(0, 120));
+              }}
+              showInputs={false}
+            />
+          </div>
           <label className={field}>
-            Area
+            Area name to search
             <Input
               value={areaName}
               maxLength={120}

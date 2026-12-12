@@ -19,8 +19,11 @@ export const UNLIMITED_CLAIMS = 0;
 export const watchInput = z.object({
   id: z.string().optional(),
   organizationId: z.string().min(1, "Choose an organization"),
-  /** A place name ("Davenport, IA"); its centre is looked up when it is saved. */
+  /** A place name ("Davenport, IA"): what the search is told, and the centre unless one is picked. */
   areaName: z.string().trim().min(2, "Name the area to search").max(120),
+  /** The centre picked on the map; without it the area's name is looked up. */
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
   radiusKm: z.number().min(1, "At least 1 km").max(150, "At most 150 km"),
   interests: z.array(z.string().trim().min(1).max(60)).max(10).default([]),
   maxPinsPerRun: z.number().int().min(1).max(50).default(10),
@@ -83,7 +86,10 @@ export async function saveWatch(ctx: ServiceCtx, adminId: string, input: WatchIn
     });
     if (!layer) throw new AppError(ErrorCodes.RESOURCE_NOT_FOUND, { message: "Layer not found" });
   }
-  const spot = await geocode(input.areaName);
+  const spot =
+    input.latitude !== undefined && input.longitude !== undefined
+      ? { lat: input.latitude, lng: input.longitude }
+      : await geocode(input.areaName);
   if (!spot)
     throw new AppError(ErrorCodes.VALIDATION_FAILED, {
       message: "Couldn't find that area. Try the town and state, like “Davenport, IA”.",

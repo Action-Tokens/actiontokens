@@ -70,6 +70,16 @@ describe("admin › event finder", () => {
     expect(data.nextRunAt.getTime()).toBeLessThanOrEqual(Date.now());
   });
 
+  it("uses the centre picked on the map instead of looking the name up", async () => {
+    const { ctx, db } = setup();
+    await saveWatch(ctx, "admin1", { ...input, latitude: 41.6, longitude: -90.5 });
+    expect(google.geocode).not.toHaveBeenCalled();
+    expect(db.eventWatch.create.mock.calls[0]![0].data).toMatchObject({
+      latitude: 41.6,
+      longitude: -90.5,
+    });
+  });
+
   it("refuses an organization who isn't approved, a layer that isn't theirs, and an unknown area", async () => {
     await expect(
       saveWatch(setup({ organization: { id: "a1", status: "BANNED" } }).ctx, "admin1", input),
