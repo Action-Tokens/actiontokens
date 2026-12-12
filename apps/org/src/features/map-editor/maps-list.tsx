@@ -135,7 +135,7 @@ function MapGrid({ owner }: { owner: Owner }) {
                   disabled={setLive.isPending || (!m.published && !m.isLive)}
                   onClick={() => setLive.mutate({ id: m.id, live: !m.isLive })}
                 >
-                  {m.isLive ? "Stop using as base look" : "Use as base look"}
+                  {m.isLive ? "Remove base look" : "Use as base look"}
                 </Button>
               )}
               <Button
