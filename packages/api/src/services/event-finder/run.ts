@@ -52,6 +52,8 @@ export type RunSummary = {
   outside: number;
   duplicates: number;
   overLimit: number;
+  /** Events that couldn't be pinned (a bad link, an odd title…); the rest still were. */
+  failed: number;
   pinned: number;
   pins: { title: string; startDate: string; endDate: string; venue?: string }[];
   error?: string;
@@ -265,6 +267,7 @@ export async function runWatch(
     outside: 0,
     duplicates: 0,
     overLimit: 0,
+    failed: 0,
     pinned: 0,
     pins: [],
   };
@@ -302,7 +305,14 @@ export async function runWatch(
         summary.overLimit++;
         continue;
       }
-      const pinId = await pinEvent(ctx, watch, e, key, now);
+      let pinId: string | null;
+      try {
+        pinId = await pinEvent(ctx, watch, e, key, now);
+      } catch {
+        // One event the pin rules refuse must not stop the others.
+        summary.failed++;
+        continue;
+      }
       if (!pinId) {
         summary.duplicates++;
         continue;

@@ -48,6 +48,7 @@ type Summary = {
   outside: number;
   duplicates: number;
   overLimit: number;
+  failed?: number;
   pinned: number;
   pins: { title: string; startDate: string; endDate: string; venue?: string }[];
   error?: string;
@@ -72,6 +73,7 @@ function summaryLine(summary: Summary | null) {
   const parts = [`Found ${summary.found}`, `pinned ${summary.pinned}`];
   if (summary.duplicates) parts.push(`${summary.duplicates} already there`);
   if (summary.outside) parts.push(`${summary.outside} outside the area`);
+  if (summary.failed) parts.push(`${summary.failed} couldn't be pinned`);
   if (summary.overLimit) parts.push(`${summary.overLimit} left for tomorrow`);
   return parts.join(" · ");
 }

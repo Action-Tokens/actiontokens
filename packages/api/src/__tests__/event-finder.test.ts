@@ -305,14 +305,15 @@ describe("running a watch", () => {
     expect(pins.createPin).not.toHaveBeenCalled();
   });
 
-  it("forgets the record when the pin can't be made, so a later run tries again", async () => {
+  it("forgets the record when the pin can't be made, and still pins the others", async () => {
     const { ctx, db } = setup();
     pins.createPin.mockRejectedValueOnce(new Error("nope"));
     const summary = await runWatch(ctx, "w1", {
       now,
-      search: async () => JSON.stringify([venue(2)]),
+      search: async () => JSON.stringify([venue(2), venue(3)]),
     });
-    expect(summary).toMatchObject({ pinned: 0, error: "nope" });
+    expect(summary).toMatchObject({ failed: 1, pinned: 1 });
+    expect(summary).not.toHaveProperty("error");
     expect(db.foundEvent.delete).toHaveBeenCalledWith({ where: { id: "f1" } });
   });
 
