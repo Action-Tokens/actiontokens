@@ -43,6 +43,7 @@ import { useSelectedLayer } from "./layers/selected-layer";
 import { BaseMap, WORLD_VIEW } from "./map-kit/base-map";
 import { useLayerDesigns } from "./layers/use-layer-designs";
 import { ClusterBillboard } from "./map-kit/cluster-billboard";
+import { drawNoteAt } from "./map-kit/draw-notes";
 import { PinLegend, PinMarker, pinIcon, pinLook } from "./map-kit/pin-marker";
 import {
   buildSpotIndex,
@@ -316,6 +317,8 @@ export function PinsMap({ toolbarStart }: { toolbarStart?: ReactNode } = {}) {
             const at = { lat: event.lngLat.lat, lng: event.lngLat.lng };
             if (drawing) return draw.click(at);
             if (placing) return setTarget(at);
+            // A drawing with a note on a custom map shows the note (DrawNotes handles it).
+            if (drawNoteAt(event.target, event.point)) return;
             // An area under the click opens that hotspot; it must not also start a pin.
             const area = (event.features?.[0]?.properties as { id?: string } | undefined)?.id;
             if (area) {

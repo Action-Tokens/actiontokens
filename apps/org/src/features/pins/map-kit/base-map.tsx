@@ -12,6 +12,7 @@ import { mapStylePath, type DesignRef } from "@actiontokens/map-style";
 import { cn } from "@actiontokens/ui/lib/cn";
 
 import { MAPBOX_TOKEN } from "../mapbox";
+import { DrawNotes } from "./draw-notes";
 import { OverlayDrawings } from "./overlay-drawings";
 import { MapControlStack } from "./map-control-stack";
 import { MapControlStackContext } from "./map-control-stack-context";
@@ -252,7 +253,8 @@ export const BaseMap = forwardRef<
   // Wait for the browser so the map is created with the real theme and mode;
   // swapping the style while it loads breaks Mapbox Standard.
   const mounted = useIsClient();
-  if (!mounted || !resolvedTheme || !styleReady) return <div className={cn("relative size-full", className)} />;
+  if (!mounted || !resolvedTheme || !styleReady)
+    return <div className={cn("relative size-full", className)} />;
 
   const is3d = mode === "3d";
   const full = controls === true;
@@ -322,6 +324,7 @@ export const BaseMap = forwardRef<
         {ready && overlays && overlays.length > 0 && (
           <OverlayDrawings overlays={overlays} theme={theme} />
         )}
+        {(customMap || (overlays && overlays.length > 0)) && ready && <DrawNotes />}
         {ready && children}
       </MapGL>
       {layersAt && (
