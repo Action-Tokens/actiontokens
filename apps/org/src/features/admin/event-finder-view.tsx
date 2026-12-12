@@ -127,7 +127,7 @@ export function EventFinderView() {
   }, [finished]);
 
   return (
-    <>
+    <PageBody className="grid gap-6">
       <PageHeader
         title="Event finder"
         description="Every day, find upcoming events in an area and drop a live event pin for an organization at each venue. The same event is never pinned twice."
@@ -137,7 +137,7 @@ export function EventFinderView() {
           </Button>
         }
       />
-      <PageBody>
+      <div>
         {list.data && list.data.length === 0 ? (
           <EmptyState
             icon={CalendarClock}
@@ -222,13 +222,13 @@ export function EventFinderView() {
                     />
                     Events it pinned
                   </button>
-                  {open === watch.id && <Found id={watch.id} />}
+                  {open === watch.id && <Found id={watch.id} timeZone={watch.timeZone} />}
                 </li>
               );
             })}
           </ul>
         )}
-      </PageBody>
+      </div>
 
       {editing && (
         <WatchDialog
@@ -248,14 +248,14 @@ export function EventFinderView() {
         busy={remove.isPending}
         onConfirm={() => removing && remove.mutate({ id: removing.id })}
       />
-    </>
+    </PageBody>
   );
 }
 
 const PIN_STATUS = { live: "Live", ended: "Ended", deleted: "Pin deleted" } as const;
 
 /** What a search pinned, newest first. */
-function Found({ id }: { id: string }) {
+function Found({ id, timeZone }: { id: string; timeZone: string }) {
   const found = api.admin.eventFinder.found.useQuery({ id, limit: 50 });
   if (found.isLoading) return <p className="text-fg-muted mt-2 text-sm">Loading…</p>;
   if (!found.data?.length) return <p className="text-fg-muted mt-2 text-sm">Nothing pinned yet.</p>;
@@ -266,7 +266,12 @@ function Found({ id }: { id: string }) {
           <div className="min-w-0">
             <p className="truncate font-medium">{row.title}</p>
             <p className="text-fg-muted truncate text-xs">
-              {new Date(row.startDate).toLocaleDateString()}
+              {new Date(row.startDate).toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+                timeZone,
+              })}
               {row.address ? ` · ${row.address}` : ""}
             </p>
           </div>
@@ -294,9 +299,8 @@ function WatchDialog({
   const [interests, setInterests] = useState(watch?.interests.join(", ") ?? "");
   const [maxPins, setMaxPins] = useState(String(watch?.maxPinsPerRun ?? 10));
   const [runHour, setRunHour] = useState(String(watch?.runHour ?? 6));
-  const [timeZone, setTimeZone] = useState(
-    watch?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
-  );
+  // The area's zone, not the admin's: events end at midnight there. Wadzzo's default too.
+  const [timeZone, setTimeZone] = useState(watch?.timeZone ?? "America/Chicago");
   const [claimLimit, setClaimLimit] = useState(String(watch?.claimLimit ?? 0));
   const [autoCollect, setAutoCollect] = useState(watch?.autoCollect ?? false);
   const [layerId, setLayerId] = useState(watch?.layerId ?? NONE);
@@ -447,6 +451,9 @@ function WatchDialog({
                   )}
                 </SelectContent>
               </Select>
+              <span className="text-fg-muted text-xs font-normal">
+                The area&apos;s own zone: pins end at midnight there.
+              </span>
             </label>
           </div>
           <label className={field}>
