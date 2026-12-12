@@ -7,7 +7,7 @@ import type {
   ArEventCard,
   ArEventDetail,
 } from "@actiontokens/ar-core/ar/types";
-import { site } from "@actiontokens/ar-core/site";
+import { imageOrSite } from "@actiontokens/ar-core/image";
 import { type Db, Prisma } from "@actiontokens/db";
 import { AppError, ErrorCodes } from "@actiontokens/errors";
 
@@ -33,7 +33,7 @@ const authorSelect = { id: true, displayName: true, username: true, avatarUrl: t
 const artistOf = (a: { id: string; name: string; avatarUrl: string | null }): ArEventArtist => ({
   id: a.id,
   name: a.name,
-  imageUrl: a.avatarUrl ?? site.assets.mark,
+  imageUrl: imageOrSite(a.avatarUrl),
 });
 
 /** Artist-entered links, passed on only when they're plain web links. */
@@ -197,7 +197,7 @@ export const eventRouter = createRouter({
                 {
                   id: spot.id,
                   title: p.title,
-                  imageUrl: p.imageUrl ?? p.organization.avatarUrl ?? site.assets.mark,
+                  imageUrl: imageOrSite(p.imageUrl, p.organization.avatarUrl),
                 },
               ]
             : [];

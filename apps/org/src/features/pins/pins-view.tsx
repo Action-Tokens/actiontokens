@@ -42,6 +42,7 @@ import { api, type RouterOutputs } from "~/trpc/react";
 import { LayerTag } from "./layers/layer-tag";
 import { QrButton, QrDownloadAllButton } from "./qr/qr-buttons";
 import { usePinQrs } from "./qr/use-pin-qrs";
+import { PinImage } from "./pin-image";
 
 type Pin = RouterOutputs["pins"]["pins"][number];
 type Status = Pin["status"];
@@ -383,14 +384,7 @@ function PinRow({
           aria-label={`Select ${pin.title}`}
           className="accent-primary size-4 shrink-0"
         />
-        {pin.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={pin.imageUrl} alt="" className="size-11 shrink-0 rounded-lg object-cover" />
-        ) : (
-          <span className="bg-surface-2 text-fg-faint flex size-11 shrink-0 items-center justify-center rounded-lg">
-            <MapPin className="size-5" />
-          </span>
-        )}
+        <PinImage src={pin.imageUrl} className="size-11 shrink-0 rounded-lg object-cover" />
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}

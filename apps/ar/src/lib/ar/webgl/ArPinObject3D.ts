@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { imageOrSite } from "@actiontokens/ar-core/image";
 import { pinStatus } from "@actiontokens/ar-core/ar/rarity";
 import type { ArPin } from "@actiontokens/ar-core/ar/types";
 
@@ -181,32 +182,29 @@ export class ArPinObject3D {
     // `pages/api/proxy-image`.
     const loader = new THREE.TextureLoader();
     loader.crossOrigin = "anonymous";
-    const proxied = `/api/proxy-image?url=${encodeURIComponent(this.pin.imageUrl)}`;
-    loader.load(
-      proxied,
-      (texture) => {
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.wrapS = THREE.ClampToEdgeWrapping;
-        texture.wrapT = THREE.ClampToEdgeWrapping;
-        texture.minFilter = THREE.LinearFilter;
-        texture.magFilter = THREE.LinearFilter;
-        rotateFaceTexture(texture);
-        const materials = this.mesh.material;
-        if (Array.isArray(materials)) {
-          for (const m of [materials[1], materials[2]]) {
-            const mat = m as THREE.MeshStandardMaterial | undefined;
-            if (mat) {
-              mat.map = texture;
-              mat.needsUpdate = true;
-            }
+    const apply = (texture: THREE.Texture) => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.wrapS = THREE.ClampToEdgeWrapping;
+      texture.wrapT = THREE.ClampToEdgeWrapping;
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      rotateFaceTexture(texture);
+      const materials = this.mesh.material;
+      if (Array.isArray(materials)) {
+        for (const m of [materials[1], materials[2]]) {
+          const mat = m as THREE.MeshStandardMaterial | undefined;
+          if (mat) {
+            mat.map = texture;
+            mat.needsUpdate = true;
           }
         }
-      },
-      undefined,
-      () => {
-        // Fallback canvas texture is already applied — nothing to do.
-      },
-    );
+      }
+    };
+    const load = (url: string, onFail: () => void) =>
+      loader.load(`/api/proxy-image?url=${encodeURIComponent(url)}`, apply, undefined, onFail);
+    // A picture that can't be fetched is retried with Action Tokens's mark; if that fails too, the
+    // initials texture already applied stays.
+    load(imageOrSite(this.pin.imageUrl), () => load(imageOrSite(), () => undefined));
 
     return fallback;
   }

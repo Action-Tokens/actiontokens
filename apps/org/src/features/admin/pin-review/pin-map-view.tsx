@@ -28,6 +28,7 @@ import { PlaceSearch } from "../../pins/map-kit/place-search";
 import { MAPBOX_TOKEN } from "../../pins/mapbox";
 import { STATUS } from "../../pins/pins-view";
 import { messageOf } from "../murals/model";
+import { PinImage } from "~/features/pins/pin-image";
 
 type Pin = RouterOutputs["admin"]["pins"]["map"]["pins"][number];
 const EVERYONE = "__all";
@@ -186,10 +187,11 @@ function PinCard({ pin, onClose }: { pin: Pin; onClose: () => void }) {
       aria-label={pin.title}
       onClick={(event) => event.stopPropagation()}
     >
-      {pin.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element -- pin images come from our storage
-        <img src={pin.imageUrl} alt="" className="aspect-video w-full rounded-lg object-cover" />
-      )}
+      <PinImage
+        src={pin.imageUrl}
+        fallback={pin.artist.avatarUrl}
+        className="aspect-video w-full rounded-lg object-cover"
+      />
       <div className="flex items-start justify-between gap-2">
         <h2 className="display min-w-0 text-2xl leading-snug">{pin.title}</h2>
         <StatusPill tone={status.tone}>{status.label}</StatusPill>

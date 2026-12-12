@@ -36,6 +36,7 @@ import { STATUS } from "~/features/pins/pins-view";
 import { api, type RouterOutputs } from "~/trpc/react";
 
 import { CollectionsChart, downloadCsv } from "./report-kit";
+import { PinImage } from "~/features/pins/pin-image";
 
 type Report = RouterOutputs["reports"]["pin"];
 type Collector = Report["collectors"][number];
@@ -205,18 +206,10 @@ function Body({ report: r, admin }: { report: Report; admin: boolean }) {
   return (
     <>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start">
-        {r.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={r.imageUrl}
-            alt=""
-            className="aspect-video w-full rounded-xl border object-cover sm:aspect-square sm:size-28"
-          />
-        ) : (
-          <span className="bg-surface-2 text-fg-muted hidden size-28 shrink-0 items-center justify-center rounded-xl sm:flex">
-            <MapPin className="size-8" />
-          </span>
-        )}
+        <PinImage
+          src={r.imageUrl}
+          className="aspect-video w-full rounded-xl border object-cover sm:aspect-square sm:size-28"
+        />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="display text-3xl sm:text-4xl">{r.title}</h1>

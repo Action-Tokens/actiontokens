@@ -5,7 +5,7 @@ import { deriveRarity } from "@actiontokens/ar-core/ar/rarity";
 import type { ArPin } from "@actiontokens/ar-core/ar/types";
 import type { MapLayerChip } from "@actiontokens/ar-core/layers";
 import { resolvePinLook } from "@actiontokens/ar-core/pin-look";
-import { site } from "@actiontokens/ar-core/site";
+import { imageOrSite } from "@actiontokens/ar-core/image";
 import type { Db, Prisma } from "@actiontokens/db";
 import { AppError, ErrorCodes } from "@actiontokens/errors";
 import { generateRedeemCode } from "@actiontokens/utils/redeem-code";
@@ -164,7 +164,7 @@ function pinFacts(pin: PinRow) {
       artistTierTokens: pin.organization.tiers.map((tier) => Number(tier.requiredTokens)),
     }),
     supply: pin.claimLimit > 0 ? pin.claimLimit : null,
-    image: pin.imageUrl ?? pin.organization.avatarUrl ?? site.assets.mark,
+    image: imageOrSite(pin.imageUrl, pin.organization.avatarUrl),
     // The same tag can arrive through two links; sorted so a pin reads the same every time.
     tags: [...new Set(pin.tags.map((link) => link.tag.label))].sort(),
   };
@@ -190,7 +190,7 @@ export function toArPin(
     link: pin.link,
     organizationId: pin.organizationId,
     artistName: pin.organization.name,
-    artistImageUrl: pin.organization.avatarUrl ?? site.assets.mark,
+    artistImageUrl: imageOrSite(pin.organization.avatarUrl),
     remaining: facts.supply === null ? null : pin.claimsLeft,
     supply: facts.supply,
     rarity: facts.rarity,
@@ -209,7 +209,7 @@ export function toArPin(
     layer: pin.layer,
     look: resolvePinLook(pin, {
       customShape: pin.pinShape,
-      artistImage: pin.organization.avatarUrl ?? site.assets.mark,
+      artistImage: imageOrSite(pin.organization.avatarUrl),
       pinImage: pin.imageUrl,
       autoCollect: spot.autoCollect,
     }),

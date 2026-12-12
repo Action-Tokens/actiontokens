@@ -50,6 +50,7 @@ import { useArtistsQuery, usePinsQuery, useToggleFollow } from "~/lib/ar/usePins
 import type { ArArtist, ArPin } from "@actiontokens/ar-core/ar/types";
 import { cn } from "@actiontokens/ui/lib/cn";
 import { ArtistAvatar } from "~/components/artist/ArtistAvatar";
+import { PinImage } from "~/components/brand/PinImage";
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_API;
 
@@ -540,8 +541,7 @@ function CreatorInfoCard({
           className="group flex min-w-0 flex-1 items-center gap-3"
         >
           <div className="relative shrink-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <PinImage
               src={artist?.avatarUrl ?? pin.artistImageUrl}
               alt={pin.artistName}
               className="h-11 w-11 rounded-[13px] object-cover ring-2 ring-white/15 transition-transform group-hover:scale-105"

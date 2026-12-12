@@ -21,6 +21,7 @@ import { cn } from "@actiontokens/ui/lib/cn";
 import { api, type RouterOutputs } from "~/trpc/react";
 
 import { FanAvatar, PlaceLabel, TypeIcon, messageOf } from "./parts";
+import { PinImage } from "~/features/pins/pin-image";
 
 type Lookup = RouterOutputs["redeem"]["lookup"];
 type Found = Extract<Lookup, { status: "pending" | "already_redeemed" | "locked" }>["claim"];
@@ -255,16 +256,7 @@ function FanAndReward({ claim }: { claim: Found }) {
         </div>
       </div>
       <div className="bg-surface flex items-start gap-3 rounded-lg border p-3">
-        {claim.pin.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={claim.pin.imageUrl}
-            alt=""
-            className="size-10 shrink-0 rounded-md object-cover"
-          />
-        ) : (
-          <TypeIcon type={claim.pin.type} />
-        )}
+        <PinImage src={claim.pin.imageUrl} className="size-10 shrink-0 rounded-md object-cover" />
         <div className="min-w-0 text-sm">
           <p className="truncate font-medium">{claim.pin.title}</p>
           <div className="text-fg-muted text-xs">

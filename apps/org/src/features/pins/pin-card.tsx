@@ -33,6 +33,7 @@ import { api, type RouterOutputs } from "~/trpc/react";
 
 import { QrDialog } from "./qr/qr-dialog";
 import { NOT_COLLECTABLE, STATUS } from "./pins-view";
+import { PinImage } from "./pin-image";
 
 type Pin = RouterOutputs["pins"]["pins"][number];
 
@@ -125,10 +126,10 @@ export function PinCard({
       aria-label={pin.title}
       onClick={(event) => event.stopPropagation()}
     >
-      {pin.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={pin.imageUrl} alt="" className="aspect-video w-full rounded-lg object-cover" />
-      )}
+      <PinImage
+        src={pin.imageUrl}
+        className="aspect-video w-full rounded-lg object-cover"
+      />
       <div className="flex items-start justify-between gap-2">
         <h2 className="display min-w-0 text-2xl leading-snug">{pin.title}</h2>
         <div className="flex shrink-0 items-center gap-1">

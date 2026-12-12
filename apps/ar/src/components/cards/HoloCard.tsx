@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { AR_CAPTURE_RADIUS } from "@actiontokens/ar-core/ar/geo";
 import { pinStatus, RARITY_META } from "@actiontokens/ar-core/ar/rarity";
 import type { ArArtist, ArPin, DetectionMethod } from "@actiontokens/ar-core/ar/types";
+import { imageOrSite } from "@actiontokens/ar-core/image";
 import { nonBlank } from "@actiontokens/utils/blank";
 import { cn } from "@actiontokens/ui/lib/cn";
 import { ArtistAvatar } from "~/components/artist/ArtistAvatar";
@@ -883,12 +884,13 @@ function CardArt({
           background: `radial-gradient(120% 90% at 50% 25%, hsl(${rarity} / 0.35), hsl(var(--ar-surface)) 70%)`,
         }}
       >
-        <span
-          className="font-hud text-[56px] leading-none font-bold opacity-35"
-          style={{ color: `hsl(${rarity})` }}
-        >
-          {title.trim().charAt(0).toUpperCase()}
-        </span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={imageOrSite()}
+          alt={title}
+          className="size-1/3 object-contain opacity-60"
+          loading="eager"
+        />
       </div>
     );
   }
@@ -896,7 +898,7 @@ function CardArt({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={src}
+      src={imageOrSite(src)}
       alt={alt}
       onLoad={onLoad}
       onError={() => {

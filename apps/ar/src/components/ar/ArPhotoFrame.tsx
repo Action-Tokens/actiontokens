@@ -5,6 +5,7 @@ import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 
 import { ArButton } from "~/components/ui/ArButton";
 import type { ModelViewerElement } from "~/types/model-viewer";
+import { imageOrSite } from "@actiontokens/ar-core/image";
 import { AppError, ErrorCodes } from "@actiontokens/errors";
 
 /**
@@ -145,12 +146,14 @@ export function ArPhotoFrame({
     const hslBody = accentHsl ? parseHslBody(accentHsl) : null;
     if (hslBody) frameColor.setHSL(...hslBody);
 
-    const proxiedUrl = `/api/proxy-image?url=${encodeURIComponent(imageUrl)}`;
     const loader = new THREE.TextureLoader();
     loader.crossOrigin = "anonymous";
+    const load = (url: string) =>
+      loader.loadAsync(`/api/proxy-image?url=${encodeURIComponent(url)}`);
 
-    loader
-      .loadAsync(proxiedUrl)
+    // A picture that can't be fetched is replaced by Action Tokens's mark, so the frame still builds.
+    load(imageOrSite(imageUrl))
+      .catch(() => load(imageOrSite()))
       .then((texture) => {
         texture.colorSpace = THREE.SRGBColorSpace;
         const { width, height } = texture.image as {

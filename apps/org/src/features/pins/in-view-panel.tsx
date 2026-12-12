@@ -9,6 +9,7 @@ import { StatusPill } from "@actiontokens/ui/patterns/status-pill";
 import type { RouterOutputs } from "~/trpc/react";
 
 import { STATUS } from "./pins-view";
+import { PinImage } from "./pin-image";
 
 type Pin = RouterOutputs["pins"]["pins"][number];
 
@@ -79,18 +80,10 @@ export function InViewPanel({
                         item.pin.id === selectedId && "bg-surface-2",
                       )}
                     >
-                      {item.pin.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={item.pin.imageUrl}
-                          alt=""
-                          className="size-9 shrink-0 rounded-lg object-cover"
-                        />
-                      ) : (
-                        <span className="bg-surface-2 text-fg-faint flex size-9 shrink-0 items-center justify-center rounded-lg">
-                          <MapPin className="size-4" />
-                        </span>
-                      )}
+                      <PinImage
+                        src={item.pin.imageUrl}
+                        className="size-9 shrink-0 rounded-lg object-cover"
+                      />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{item.pin.title}</span>
                         <span className="text-fg-muted block truncate text-xs">

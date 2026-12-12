@@ -47,6 +47,7 @@ import {
   periodRange,
   type Period,
 } from "./report-kit";
+import { PinImage } from "~/features/pins/pin-image";
 
 type Summary = RouterOutputs["reports"]["summary"];
 type PinRow = Summary["pins"][number];
@@ -147,19 +148,11 @@ export function CollectionReportView({ admin = false }: { admin?: boolean }) {
       skeleton: "image",
       cell: (pin) => (
         <div className="flex min-w-0 items-center gap-3">
-          {pin.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={pin.imageUrl}
-              alt=""
-              loading="lazy"
-              className="size-10 shrink-0 rounded-lg border object-cover"
-            />
-          ) : (
-            <span className="bg-surface-2 text-fg-muted flex size-10 shrink-0 items-center justify-center rounded-lg">
-              <MapPin className="size-4" />
-            </span>
-          )}
+          <PinImage
+            src={pin.imageUrl}
+            loading="lazy"
+            className="size-10 shrink-0 rounded-lg border object-cover"
+          />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{pin.title}</p>
             <p className="text-fg-muted truncate text-xs">
@@ -351,18 +344,10 @@ export function CollectionReportView({ admin = false }: { admin?: boolean }) {
               {top.map((pin) => (
                 <li key={pin.id}>
                   <Link href={reportHref(pin.id)} className="group flex items-center gap-3 py-2">
-                    {pin.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={pin.imageUrl}
-                        alt=""
-                        className="size-8 shrink-0 rounded-md object-cover"
-                      />
-                    ) : (
-                      <span className="bg-surface-2 flex size-8 shrink-0 items-center justify-center rounded-md">
-                        <MapPin className="text-fg-muted size-3.5" />
-                      </span>
-                    )}
+                    <PinImage
+                      src={pin.imageUrl}
+                      className="size-8 shrink-0 rounded-md object-cover"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium group-hover:underline">
                         {pin.title}

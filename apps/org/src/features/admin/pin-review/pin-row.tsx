@@ -22,6 +22,7 @@ import { LayerTag } from "../../pins/layers/layer-tag";
 import { PIN_TYPES } from "../../pins/pin-summary";
 import { mapsLink, plural } from "../murals/model";
 import { formatDistance } from "@actiontokens/utils/units";
+import { PinImage } from "~/features/pins/pin-image";
 
 export type ReviewPin = RouterOutputs["admin"]["pins"]["list"]["pins"][number];
 export type View = "pending" | "approved" | "rejected";
@@ -170,19 +171,12 @@ export function PinRow({
           onClick={onToggle}
           className="focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2"
         >
-          {pin.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- pin images come from our storage
-            <img
-              src={pin.imageUrl}
-              alt=""
-              loading="lazy"
-              className="border-border size-11 shrink-0 rounded-lg border object-cover"
-            />
-          ) : (
-            <span className="bg-surface-2 text-fg-muted flex size-11 shrink-0 items-center justify-center rounded-lg">
-              <MapPin className="size-4" />
-            </span>
-          )}
+          <PinImage
+            src={pin.imageUrl}
+            fallback={pin.artist.avatarUrl}
+            loading="lazy"
+            className="border-border size-11 shrink-0 rounded-lg border object-cover"
+          />
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-2">
               <span className="truncate text-sm font-medium">{pin.title}</span>

@@ -4,7 +4,7 @@ import { setFollowing } from "../../services/feed/follow";
 import { syncViewerSubscription } from "../../services/feed/subscribe";
 
 import type { ArArtist } from "@actiontokens/ar-core/ar/types";
-import { site } from "@actiontokens/ar-core/site";
+import { imageOrSite } from "@actiontokens/ar-core/image";
 import type { Db, Prisma } from "@actiontokens/db";
 import { AppError, ErrorCodes } from "@actiontokens/errors";
 
@@ -40,7 +40,7 @@ function toArArtist(
     handle: row.slug,
     tagline: null,
     bio: row.bio ?? "",
-    avatarUrl: row.avatarUrl ?? site.assets.mark,
+    avatarUrl: imageOrSite(row.avatarUrl),
     coverUrl: row.coverUrl,
     verified: row.status === "APPROVED",
     followed: standing.following,
