@@ -63,7 +63,15 @@ export function customMaps(db: Db, opts: SanitizeOptions = {}) {
 
     async get(id: string) {
       const row = await find(id);
+      const layer = row.layerId
+        ? await db.pinLayer.findUnique({
+            where: { id: row.layerId },
+            select: { id: true, name: true },
+          })
+        : null;
       return {
+        /** The layer this is the design of; null for a base look or a plain map. */
+        layer,
         id: row.id,
         organizationId: row.organizationId,
         name: row.name,
@@ -90,6 +98,8 @@ export function customMaps(db: Db, opts: SanitizeOptions = {}) {
           description: true,
           template: true,
           isLive: true,
+          layerId: true,
+          layer: { select: { name: true } },
           published: true,
           publishedVersion: true,
           publishedAt: true,
@@ -107,6 +117,8 @@ export function customMaps(db: Db, opts: SanitizeOptions = {}) {
      */
     async setLive(id: string, live: boolean) {
       const row = await find(id);
+      if (live && row.layerId)
+        throw invalid("A layer's design shows when its layer is on. Only a plain map can be the base look");
       if (live && row.published === null)
         throw invalid("Publish this map before making it your live map");
       await db.$transaction(async (tx) => {
@@ -120,31 +132,33 @@ export function customMaps(db: Db, opts: SanitizeOptions = {}) {
       return { id, isLive: live };
     },
 
-    /** The owner's live, published map (built, both themes), or null. */
-    async live(owner: MapOwner) {
-      const row = await db.customMap.findFirst({
-        where: { ...ownerWhere(owner), isLive: true, NOT: { published: { equals: Prisma.DbNull } } },
-        select: { id: true, name: true, published: true, publishedVersion: true },
-      });
-      if (!row?.published) return null;
-      return {
-        id: row.id,
-        name: row.name,
-        version: row.publishedVersion,
-        built: row.published as unknown as ReturnType<typeof buildMap>,
-      };
-    },
-
     /** A new map (a draft; publish it, then make it live to show it on the pin map). */
     async create(
       owner: MapOwner,
-      input: { name: string; description?: string; doc: MapDoc; userId: string },
+      input: {
+        name: string;
+        description?: string;
+        doc: MapDoc;
+        userId: string;
+        /** Make it this layer's design (one per layer). */
+        layerId?: string;
+      },
     ) {
       await assertRoom(owner);
+      if (input.layerId) {
+        const layer = await db.pinLayer.findUnique({
+          where: { id: input.layerId },
+          select: { organizationId: true, design: { select: { id: true } } },
+        });
+        if (!layer || layer.organizationId !== owner.organizationId)
+          throw new AppError(ErrorCodes.RESOURCE_NOT_FOUND, { message: "Layer not found" });
+        if (layer.design) throw invalid("This layer already has a map design");
+      }
       const doc = checkDoc(input.doc, opts);
       return db.customMap.create({
         data: {
           ...ownerWhere(owner),
+          layerId: input.layerId ?? null,
           name: input.name.trim(),
           description: emptyToNull(input.description),
           template: doc.template,

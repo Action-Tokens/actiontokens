@@ -62,6 +62,8 @@ export { agentRouter } from "./routers/artist/agent";
 export { runPinBatch, BATCH_JOB, type BatchDeps } from "./services/agent/batch";
 export type { AgentRunPayload } from "./services/agent/contract";
 export { runAgent } from "./services/agent/runner";
+export { mapStyleOptions, mapStyleResponse, readMapStyle } from "./services/maps/style-response";
+export { fanBaseLook } from "./services/maps/designs";
 export { processMapStyleJob } from "./services/map-style/job";
 export { AGENT_JOB, type AgentMessage } from "./services/agent/conversations";
 export { agentModelForCall, agentModelForJob } from "./services/agent/model";

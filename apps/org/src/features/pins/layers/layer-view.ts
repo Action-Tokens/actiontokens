@@ -27,3 +27,17 @@ export function describeCounts(layer: { pins: number; hotspots: number }) {
   if (parts.length <= 1) return parts[0] ?? "nothing";
   return `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
 }
+
+/**
+ * The layers that are on: the one you're in plus those shown with an eye, in the order they were
+ * turned on (the last one with a design gives the map its look). Earlier ones keep their place.
+ */
+export function onOrder(
+  previous: readonly string[],
+  id: string | null,
+  shown: readonly string[],
+): string[] {
+  const on = new Set([...(id ? [id] : []), ...shown]);
+  const kept = previous.filter((key) => on.has(key));
+  return [...kept, ...[...on].filter((key) => !kept.includes(key))];
+}

@@ -15,7 +15,7 @@ const doc = newMapDoc("standard", { light: style, dark: structuredClone(style) }
 /** A tiny in-memory stand-in for the tables these services touch. */
 function fakeDb(
   maps: Row[],
-  opts: { organizations?: Row[]; styleJobs?: Row[] } = {},
+  opts: { organizations?: Row[]; styleJobs?: Row[]; layers?: Row[] } = {},
 ) {
   const organizations = opts.organizations ?? [];
   const match = (row: Row, where: Row = {}) =>
@@ -49,6 +49,13 @@ function fakeDb(
         const m = maps.find((x) => x.id === where.id)!;
         Object.assign(m, data);
         return m;
+      },
+    },
+    pinLayer: {
+      findUnique: async ({ where }: { where: Row }) => {
+        const l = (opts.layers ?? []).find((x) => x.id === where.id);
+        if (!l) return null;
+        return { ...l, design: maps.find((m) => m.layerId === l.id) ? { id: "d" } : null };
       },
     },
     mapStyleJob: {
@@ -177,5 +184,38 @@ describe("running a reviewed plan", () => {
         code: "RESOURCE_NOT_FOUND",
       });
     }
+  });
+});
+
+describe("layer designs", () => {
+  const layers = [
+    { id: "l1", organizationId: "a1" },
+    { id: "l2", organizationId: "a2" },
+  ];
+
+  it("makes a design for the organization's own layer, one per layer", async () => {
+    const maps: Row[] = [];
+    const svc = customMaps(fakeDb(maps, { layers }));
+    await svc.create({ organizationId: "a1" }, { name: "Food", doc, userId: "u1", layerId: "l1" });
+    expect(maps[0]).toMatchObject({ layerId: "l1", organizationId: "a1" });
+    await expect(
+      svc.create({ organizationId: "a1" }, { name: "Again", doc, userId: "u1", layerId: "l1" }),
+    ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+  });
+
+  it("refuses another organization's layer", async () => {
+    const svc = customMaps(fakeDb([], { layers }));
+    await expect(
+      svc.create({ organizationId: "a1" }, { name: "x", doc, userId: "u1", layerId: "l2" }),
+    ).rejects.toMatchObject({ code: "RESOURCE_NOT_FOUND" });
+  });
+
+  it("never makes a layer's design the base look", async () => {
+    const maps: Row[] = [
+      { id: "d", organizationId: "a1", layerId: "l1", published: { light: {} }, isLive: false },
+    ];
+    await expect(customMaps(fakeDb(maps)).setLive("d", true)).rejects.toMatchObject({
+      code: "VALIDATION_FAILED",
+    });
   });
 });

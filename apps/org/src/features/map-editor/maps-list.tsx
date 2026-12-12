@@ -76,7 +76,7 @@ function MapGrid({ owner }: { owner: Owner }) {
   const [deleting, setDeleting] = useState<Row | null>(null);
   const router = useRouter();
   const refresh = async () => {
-    await Promise.all([utils.customMap.list.invalidate(), utils.customMap.live.invalidate()]);
+    await Promise.all([utils.customMap.list.invalidate(), utils.customMap.base.invalidate()]);
   };
   const remove = api.customMap.delete.useMutation({
     onSuccess: async () => {
@@ -113,12 +113,13 @@ function MapGrid({ owner }: { owner: Owner }) {
               <div className="min-w-0">
                 <p className="truncate font-semibold">{m.name}</p>
                 <p className="text-fg-muted text-xs">
-                  {m.published ? `Published v${m.publishedVersion}` : "Draft"} · {m.template}
+                  {m.published ? `Published v${m.publishedVersion}` : "Draft"} ·{" "}
+                  {m.layer ? `Layer ${m.layer.name}` : m.template}
                 </p>
               </div>
               {m.isLive && (
                 <span className="bg-success/15 text-success inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium">
-                  <Radio className="size-3" /> Live
+                  <Radio className="size-3" /> Base look
                 </span>
               )}
             </div>
@@ -127,14 +128,16 @@ function MapGrid({ owner }: { owner: Owner }) {
               <Link href={`/maps/${m.id}`} className={buttonVariants({ size: "sm" })}>
                 <Pencil className="size-3.5" /> Edit
               </Link>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={setLive.isPending || (!m.published && !m.isLive)}
-                onClick={() => setLive.mutate({ id: m.id, live: !m.isLive })}
-              >
-                {m.isLive ? "Stop showing" : "Show on pin map"}
-              </Button>
+              {!m.layerId && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={setLive.isPending || (!m.published && !m.isLive)}
+                  onClick={() => setLive.mutate({ id: m.id, live: !m.isLive })}
+                >
+                  {m.isLive ? "Stop using as base look" : "Use as base look"}
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="ghost"
@@ -195,7 +198,9 @@ function NewMapDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>New map</DialogTitle>
-          <DialogDescription>Pick a starting point. You can change everything later.</DialogDescription>
+          <DialogDescription>
+            Pick a starting point. You can change everything later.
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">

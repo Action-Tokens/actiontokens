@@ -2,7 +2,7 @@ import { create } from "zustand";
 
 import { api, type RouterOutputs } from "~/trpc/react";
 
-import { REGULAR } from "./layer-view";
+import { onOrder } from "./layer-view";
 
 /**
  * The layer picked on the Pins map (plan 42): the one the artist is "in". The map shows its pins
@@ -15,18 +15,22 @@ import { REGULAR } from "./layer-view";
 export const useSelectedLayer = create<{
   id: string | null;
   shown: string[];
+  /** Layers that are on, in the order they were turned on. */
+  order: string[];
   set: (id: string | null) => void;
   toggleShown: (key: string) => void;
 }>((set) => ({
   id: null,
   shown: [],
-  set: (id) => set({ id }),
+  order: [],
+  set: (id) => set((s) => ({ id, order: onOrder(s.order, id, s.shown) })),
   toggleShown: (key) =>
-    set((state) => ({
-      shown: state.shown.includes(key)
-        ? state.shown.filter((entry) => entry !== key)
-        : [...state.shown, key],
-    })),
+    set((s) => {
+      const shown = s.shown.includes(key)
+        ? s.shown.filter((entry) => entry !== key)
+        : [...s.shown, key];
+      return { shown, order: onOrder(s.order, s.id, shown) };
+    }),
 }));
 
 export type ArtistLayer = RouterOutputs["layers"]["list"][number];

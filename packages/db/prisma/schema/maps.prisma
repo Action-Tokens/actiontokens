@@ -26,8 +26,12 @@ model CustomMap {
   publishedVersion Int       @default(0)
   publishedAt      DateTime?
   publishedBy      String?
-  /// The owner's default map. At most one live map per owner (partial unique index in SQL).
+  /// The owner's base look: the map shown when no designed layer is on. At most one per owner
+  /// (partial unique index in SQL), and never a layer's design.
   isLive           Boolean   @default(false)
+  /// The pin layer this is the design of (at most one per layer); null for a base look or a plain map.
+  layerId          String?   @unique
+  layer            PinLayer? @relation(fields: [layerId], references: [id], onDelete: Cascade)
 
   thumbnailUrl String?
 

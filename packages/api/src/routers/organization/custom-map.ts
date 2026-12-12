@@ -15,6 +15,7 @@ import { z } from "zod";
 import { editAccess, loadMapForEdit, resolveOwner } from "../../services/maps/access";
 import { extras, pollMapStyle, queueMapStyle, usablePlan } from "../../services/maps/ai";
 import { customMaps } from "../../services/maps/custom-maps";
+import { fanBaseLook } from "../../services/maps/designs";
 import { templateStyles } from "../../services/maps/mapbox-styles";
 import {
   aiEditInput,
@@ -92,14 +93,16 @@ export const customMapRouter = createRouter({
       return service(ctx).list(owner);
     }),
 
-  /** The map the caller's pin map shows: their live map, else the site's. */
-  live: authedProcedure.query(async ({ ctx }) => {
+  /**
+   * The base look the caller's pin map shows when no designed layer is on: their published one,
+   * else the site's. `{ id, version, has3d }` or null.
+   */
+  base: authedProcedure.query(async ({ ctx }) => {
     const organization = await ctx.db.organization.findUnique({
       where: { userId: ctx.session.user.id },
       select: { id: true },
     });
-    const svc = service(ctx);
-    return (organization && (await svc.live({ organizationId: organization.id }))) || (await svc.live({ organizationId: null }));
+    return fanBaseLook(ctx.db, organization?.id);
   }),
 
   /** A map with its draft, for the editor. */
@@ -129,6 +132,7 @@ export const customMapRouter = createRouter({
       description: input.description,
       doc,
       userId: ctx.session.user.id,
+      layerId: input.layerId,
     });
   }),
 

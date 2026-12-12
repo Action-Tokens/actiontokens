@@ -41,6 +41,7 @@ import { type MapFormCard, useMapFormCard } from "./map-form-card";
 import { onSelectedLayer } from "./layers/layer-view";
 import { useSelectedLayer } from "./layers/selected-layer";
 import { BaseMap, WORLD_VIEW } from "./map-kit/base-map";
+import { useLayerDesigns } from "./layers/use-layer-designs";
 import { ClusterBillboard } from "./map-kit/cluster-billboard";
 import { PinLegend, PinMarker, pinIcon, pinLook } from "./map-kit/pin-marker";
 import {
@@ -81,16 +82,8 @@ export function PinsMap({ toolbarStart }: { toolbarStart?: ReactNode } = {}) {
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [zoom, setZoom] = useState(0);
   const pins = api.pins.pins.useQuery();
-  // The organization's live custom map (Map designs), if they have published one.
-  const live = api.customMap.live.useQuery(undefined, { staleTime: 60_000 });
-  const customMap = live.data
-    ? {
-        id: live.data.id,
-        version: live.data.version,
-        name: live.data.name,
-        style: { light: live.data.built.light, dark: live.data.built.dark },
-      }
-    : null;
+  // The map's look: the design of the last designed layer on, else the base look.
+  const designs = useLayerDesigns();
   const allHotspots = api.hotspots.hotspots.useQuery();
   // The layer you work in, plus any switched on with an eye; what is made goes in the layer picked.
   const layer = useSelectedLayer((state) => state.id);
@@ -302,7 +295,9 @@ export function PinsMap({ toolbarStart }: { toolbarStart?: ReactNode } = {}) {
       <div className="absolute inset-y-0 right-0 left-0 sm:-left-(--side-w)">
         <BaseMap
           ref={map}
-          customMap={customMap}
+          customMap={designs.look}
+          overlays={designs.overlays}
+          styleReady={!designs.loading}
           // Bottom-right, above the "Ask the map" button.
           controlsPosition="bottom-right"
           controlsInset="4.5rem"

@@ -12,10 +12,14 @@ import {
   useResolvedTheme,
   useThemeRead,
 } from "~/lib/ar/theme";
+import { mapStylePath } from "@actiontokens/map-style";
 import { cn } from "@actiontokens/ui/lib/cn";
+
+import { useFanLayerDesigns } from "~/lib/ar/layer-designs";
 import { ClusterBillboard } from "./ClusterBillboard";
 import { MapViewProbe } from "./MapLayersSheet";
 import { MapTerrain } from "./MapTerrain";
+import { OverlayDrawings } from "./OverlayDrawings";
 import { MuralMarker, type MapMural } from "./MuralMarker";
 import { PinMarker } from "./PinMarker";
 import { metersPerPixel, UserPuck } from "./UserPuck";
@@ -187,14 +191,43 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
   const mapRef = useRef<MapRef | null>(null);
   const lastBearing = useRef<number | null>(null);
   const [zoom, setZoom] = useState(16.4);
-  const [ready, setReady] = useState(false);
+  // Which style has fired `load`. A custom map imports Mapbox Standard, and until that has
+  // loaded too, adding a source throws: so the map's own layers wait for `load`.
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const designs = useFanLayerDesigns();
+  const look = designs.look;
+  const styleKey = look ? `${look.id}@${look.version}` : "base";
+  const ready = loadedKey === styleKey;
+  // A new look remounts the map where the camera is now: swapping a style under live layers throws.
+  const keyed = useRef<{
+    key: string;
+    view?: { longitude: number; latitude: number; zoom: number; bearing: number; pitch: number };
+  }>({ key: styleKey });
+  if (keyed.current.key !== styleKey) {
+    const m = mapRef.current;
+    const c = m?.getCenter();
+    keyed.current = {
+      key: styleKey,
+      view:
+        m && c
+          ? {
+              longitude: c.lng,
+              latitude: c.lat,
+              zoom: m.getZoom(),
+              bearing: m.getBearing(),
+              pitch: m.getPitch(),
+            }
+          : undefined,
+    };
+  }
   /** Where the camera settled last — what the clusters are computed for. */
   const [view, setView] = useState<View | null>(null);
   const theme = useResolvedTheme();
   const themeRead = useThemeRead();
   const mapMode = useMapMode();
   const mapBase = useMapBase();
-  const is3d = mapMode === "3d";
+  // A design without a 3D view is always flat.
+  const is3d = mapMode === "3d" && (look ? look.has3d : true);
 
   // Imperative handle rather than prop-driven view state: a controlled
   // viewState re-renders every marker on every frame of a pan.
@@ -351,26 +384,35 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
   }
 
   // Don't create the map until the real theme is known (see useThemeRead).
-  if (!themeRead) return <div className="absolute inset-0" />;
+  if (!themeRead || designs.loading) return <div className="absolute inset-0" />;
 
   const mpp = metersPerPixel(fix?.lat ?? center.lat, zoom);
 
   return (
     <div className="absolute inset-0">
       <MapGL
+        key={styleKey}
         ref={mapRef}
         mapboxAccessToken={MAPBOX_TOKEN}
-        initialViewState={{
-          longitude: center.lng,
-          latitude: center.lat,
-          zoom: 16.4,
-          pitch: is3d ? 48 : 0,
-          bearing: is3d ? -14 : 0,
-        }}
-        mapStyle={mapStyleFor(mapMode, theme, mapBase)}
+        initialViewState={
+          keyed.current.view
+            ? { ...keyed.current.view, pitch: is3d ? keyed.current.view.pitch : 0 }
+            : {
+                longitude: center.lng,
+                latitude: center.lat,
+                zoom: 16.4,
+                pitch: is3d ? 48 : 0,
+                bearing: is3d ? -14 : 0,
+              }
+        }
+        mapStyle={
+          look
+            ? window.location.origin + mapStylePath(look.id, theme, look.version)
+            : mapStyleFor(mapMode, theme, mapBase)
+        }
         attributionControl={false}
         onLoad={() => {
-          setReady(true);
+          setLoadedKey(styleKey);
           reportBounds();
         }}
         onMove={onMove}
@@ -390,12 +432,15 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
         // billboards (and Standard turns into a globe).
         minZoom={1}
         maxZoom={19.5}
-        reuseMaps
+        reuseMaps={!look}
         style={{ width: "100%", height: "100%" }}
       >
         {/* The map style options preview this place; terrain goes under everything below. */}
         <MapViewProbe />
-        <MapTerrain />
+        {!look && <MapTerrain />}
+        {ready && designs.overlays.length > 0 && (
+          <OverlayDrawings overlays={designs.overlays} theme={theme} />
+        )}
         {muralLayer.groups.map((g) => (
           <Marker
             key={`mg-${g.id}`}

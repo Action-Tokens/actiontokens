@@ -227,7 +227,12 @@ export function TopBar({
   const canRedo = useEditor((s) => s.future.length > 0);
   const { undo, redo } = useEditor.getState();
   const status = map.published ? `Published v${map.publishedVersion}` : "Draft";
-  const owner = map.isLive ? "Live map" : null;
+  // What this map is for: a layer's design, the base look, or a plain map.
+  const owner = map.layer
+    ? `Design for layer ${map.layer.name}`
+    : map.isLive
+      ? "Base look"
+      : null;
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-1 border-b border-zinc-800 bg-zinc-900 px-2 text-zinc-100">

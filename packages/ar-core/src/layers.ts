@@ -81,6 +81,8 @@ export type MapLayerChip = PinLayerRef & {
   artist: string;
   artistImage: string | null;
   pinCount: number;
+  /** The layer's published map design (layer designs); null = none. */
+  design: { id: string; version: number; has3d: boolean } | null;
 };
 
 /**

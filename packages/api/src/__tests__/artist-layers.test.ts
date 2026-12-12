@@ -137,7 +137,7 @@ describe("artist layers", () => {
 
   it("lists layers with how many pins and hotspots are in each", async () => {
     expect(await listLayers(setup().ctx, artist)).toEqual([
-      { id: "L1", ...venue, pins: 3, hotspots: 1 },
+      { id: "L1", ...venue, design: null, pins: 3, hotspots: 1 },
     ]);
   });
 

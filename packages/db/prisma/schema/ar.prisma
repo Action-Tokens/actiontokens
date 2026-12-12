@@ -188,6 +188,8 @@ model PinLayer {
 
   pins     Pin[]
   hotspots Hotspot[]
+  /// The layer's own map design, if it has one (deleted with the layer).
+  design   CustomMap?
 
   @@index([organizationId])
   @@map("pin_layers")

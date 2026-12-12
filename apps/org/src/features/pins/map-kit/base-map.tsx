@@ -8,10 +8,11 @@ import type { IControl } from "mapbox-gl";
 import { forwardRef, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import MapGL, { useControl, useMap, type MapProps, type MapRef } from "react-map-gl/mapbox";
 
-import type { StyleSpecification } from "@actiontokens/map-style";
+import { mapStylePath, type DesignRef } from "@actiontokens/map-style";
 import { cn } from "@actiontokens/ui/lib/cn";
 
 import { MAPBOX_TOKEN } from "../mapbox";
+import { OverlayDrawings } from "./overlay-drawings";
 import { MapControlStack } from "./map-control-stack";
 import { MapControlStackContext } from "./map-control-stack-context";
 import {
@@ -185,12 +186,11 @@ export const BaseMap = forwardRef<
      * The organization's live custom map (Map designs): its style replaces the map type, and the
      * Layers button and terrain are hidden. The map is made again when the version changes.
      */
-    customMap?: {
-      id: string;
-      version: number;
-      name: string;
-      style: Record<"light" | "dark", StyleSpecification>;
-    } | null;
+    customMap?: { id: string; version: number; name: string } | null;
+    /** Other layer designs whose drawings go on top of the look. */
+    overlays?: readonly DesignRef[];
+    /** False while the page is still finding out which style to show: nothing is drawn yet. */
+    styleReady?: boolean;
   }
 >(function BaseMap(
   {
@@ -202,6 +202,8 @@ export const BaseMap = forwardRef<
     controlsInset,
     forceTerrain = false,
     customMap,
+    overlays,
+    styleReady = true,
     ...props
   },
   ref,
@@ -250,7 +252,7 @@ export const BaseMap = forwardRef<
   // Wait for the browser so the map is created with the real theme and mode;
   // swapping the style while it loads breaks Mapbox Standard.
   const mounted = useIsClient();
-  if (!mounted || !resolvedTheme) return <div className={cn("relative size-full", className)} />;
+  if (!mounted || !resolvedTheme || !styleReady) return <div className={cn("relative size-full", className)} />;
 
   const is3d = mode === "3d";
   const full = controls === true;
@@ -273,7 +275,11 @@ export const BaseMap = forwardRef<
         key={styleKey}
         ref={setRef}
         mapboxAccessToken={MAPBOX_TOKEN}
-        mapStyle={customMap ? customMap.style[theme] : mapStyleFor(mode, theme, base)}
+        mapStyle={
+          customMap
+            ? window.location.origin + mapStylePath(customMap.id, theme, customMap.version)
+            : mapStyleFor(mode, theme, base)
+        }
         style={{ width: "100%", height: "100%" }}
         attributionControl={false}
         fadeDuration={0}
@@ -312,6 +318,9 @@ export const BaseMap = forwardRef<
           </>
         ) : (
           withLocate && ready && <UserLocationLayer />
+        )}
+        {ready && overlays && overlays.length > 0 && (
+          <OverlayDrawings overlays={overlays} theme={theme} />
         )}
         {ready && children}
       </MapGL>

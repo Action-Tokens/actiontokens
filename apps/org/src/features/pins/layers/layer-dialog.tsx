@@ -22,6 +22,7 @@ import { LayerBadge, LayerIcon } from "@actiontokens/ui/patterns/layer-icon";
 
 import { api } from "~/trpc/react";
 
+import { LayerDesignField } from "./layer-design-field";
 import { describeCounts } from "./layer-view";
 import type { ArtistLayer } from "./selected-layer";
 
@@ -179,6 +180,8 @@ export function LayerDialog({
               </div>
             </fieldset>
 
+            {layer && <LayerDesignField layer={layer} disabled={busy} />}
+
             <DialogFooter className="gap-2 sm:justify-between">
               {layer ? (
                 <Button
@@ -212,8 +215,8 @@ export function LayerDialog({
         title={`Delete "${layer?.name ?? ""}"?`}
         description={
           layer && layer.pins + layer.hotspots > 0
-            ? `Its ${describeCounts(layer)} stay on the map as regular ones. Fans lose the layer.`
-            : "It's empty. Fans lose the layer."
+            ? `Its ${describeCounts(layer)} stay on the map as regular ones. Fans lose the layer, and its map design is deleted too.`
+            : "It's empty. Fans lose the layer" + (layer?.design ? ", and its map design is deleted too." : ".")
         }
         busy={remove.isPending}
         onConfirm={() => void del()}

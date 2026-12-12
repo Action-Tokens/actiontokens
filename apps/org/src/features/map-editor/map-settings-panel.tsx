@@ -37,7 +37,7 @@ export function MapSettingsPanel({
   const setLive = api.customMap.setLive.useMutation({
     onSuccess: async () => {
       await utils.customMap.get.invalidate({ id: map.id });
-      await utils.customMap.live.invalidate();
+      await utils.customMap.base.invalidate();
       await utils.customMap.list.invalidate();
     },
     onError: (e) => toast.error(e.message),
@@ -96,21 +96,23 @@ export function MapSettingsPanel({
             onBlur={saveDetails}
           />
         </div>
-        <label className="flex items-start justify-between gap-3 text-sm">
-          <span>
-            <span className="block font-medium">Show on my pin map</span>
-            <span className="text-muted-foreground text-xs">
-              {map.published
-                ? "Your pin map in the portal uses this map. Only one map can be live."
-                : "Publish this map first, then you can make it live."}
+        {!map.layer && (
+          <label className="flex items-start justify-between gap-3 text-sm">
+            <span>
+              <span className="block font-medium">Use as my base look</span>
+              <span className="text-muted-foreground text-xs">
+                {map.published
+                  ? "Your map looks like this when no designed layer is on. Only one map can be the base look."
+                  : "Publish this map first, then you can make it your base look."}
+              </span>
             </span>
-          </span>
-          <Switch
-            checked={map.isLive}
-            disabled={setLive.isPending || (!map.published && !map.isLive)}
-            onCheckedChange={(live) => setLive.mutate({ id: map.id, live })}
-          />
-        </label>
+            <Switch
+              checked={map.isLive}
+              disabled={setLive.isPending || (!map.published && !map.isLive)}
+              onCheckedChange={(live) => setLive.mutate({ id: map.id, live })}
+            />
+          </label>
+        )}
         {rename.isPending && (
           <p className="text-muted-foreground flex items-center gap-1 text-xs">
             <Loader2 className="size-3 animate-spin" /> Saving…

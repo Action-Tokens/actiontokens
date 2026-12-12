@@ -149,7 +149,12 @@ export function PublishDialog({
         <DialogHeader>
           <DialogTitle>Publish</DialogTitle>
           <DialogDescription>
-            Version {map.publishedVersion + 1}. Everyone who sees this map gets it the next time they load it.
+            Version {map.publishedVersion + 1}.{" "}
+            {map.layer
+              ? `Anyone who turns on ${map.layer.name} sees it the next time they load the map.`
+              : map.isLive
+                ? "Everyone sees it when no designed layer is on, the next time they load the map."
+                : "Make it your base look from Map designs to show it on your map."}
           </DialogDescription>
         </DialogHeader>
         {step === "checking" ? (

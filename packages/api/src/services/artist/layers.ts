@@ -3,6 +3,7 @@ import { LAYER_ICONS, MAX_LAYERS_PER_ARTIST } from "@actiontokens/ar-core/layers
 import { AppError, ErrorCodes } from "@actiontokens/errors";
 
 import type { Context } from "../../context";
+import { DESIGN_SELECT, presentDesign } from "../maps/designs";
 
 /**
  * Map layers (plan 42). An artist makes their own: a name, an icon, a colour, up to 30. Each pin
@@ -35,11 +36,14 @@ export async function listLayers(ctx: Pick<Context, "db">, artist: ArtistRef) {
       name: true,
       icon: true,
       color: true,
+      design: { select: DESIGN_SELECT },
       _count: { select: { pins: true, hotspots: true } },
     },
   });
-  return layers.map(({ _count, ...layer }) => ({
+  return layers.map(({ _count, design, ...layer }) => ({
     ...layer,
+    /** Its own map design (layer designs); null = none. */
+    design: presentDesign(design),
     pins: _count.pins,
     hotspots: _count.hotspots,
   }));

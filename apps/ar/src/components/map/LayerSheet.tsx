@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Check, Layers, MapPin } from "lucide-react";
+import { Check, Layers, Map, MapPin } from "lucide-react";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
@@ -140,6 +140,7 @@ export function LayerSheet({
               subtitle={`${layer.pinCount} ${layer.pinCount === 1 ? "drop" : "drops"}`}
               artist={layer.artist}
               artistImage={layer.artistImage}
+              hasDesign={Boolean(layer.design)}
               badge={
                 <span
                   className="flex size-9 items-center justify-center rounded-full text-white"
@@ -175,6 +176,7 @@ function LayerRow({
   subtitle,
   artist,
   artistImage,
+  hasDesign,
   badge,
 }: {
   on: boolean;
@@ -183,6 +185,8 @@ function LayerRow({
   subtitle: string;
   artist?: string;
   artistImage?: string | null;
+  /** The layer has its own map design. */
+  hasDesign?: boolean;
   badge: ReactNode;
 }) {
   return (
@@ -218,6 +222,7 @@ function LayerRow({
               </>
             )}
             <span className="shrink-0">{subtitle}</span>
+            {hasDesign && <Map aria-label="Has its own map look" className="size-3.5 shrink-0" />}
           </span>
         </span>
         <span

@@ -20,6 +20,8 @@ export const createMapSchema = z.object({
   description: description.optional(),
   template: z.enum(TEMPLATE_IDS).exclude(["imported"]).default("standard"),
   owner: mapOwnerSchema.default("me"),
+  /** Make it a pin layer's design (the layer must belong to the owner). */
+  layerId: z.string().min(1).optional(),
   /** Duplicate this map's draft instead of starting from the template. */
   fromMapId: z.string().optional(),
   /** Import (Advanced): a style JSON used for both themes, template "imported". */

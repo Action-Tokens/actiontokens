@@ -638,6 +638,9 @@ importers:
       '@actiontokens/map':
         specifier: workspace:*
         version: link:../../packages/map
+      '@actiontokens/map-style':
+        specifier: workspace:*
+        version: link:../../packages/map-style
       '@actiontokens/ui':
         specifier: workspace:*
         version: link:../../packages/ui

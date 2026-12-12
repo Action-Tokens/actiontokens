@@ -21,6 +21,7 @@ import {
   useThemeRead,
 } from "~/lib/ar/theme";
 import type { ArPin, Coords } from "@actiontokens/ar-core/ar/types";
+import { mapStylePath } from "@actiontokens/map-style";
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_API;
 
@@ -66,6 +67,10 @@ export const EmbedMap = forwardRef<
     murals?: MapMural[];
     selectedMuralId?: string | null;
     onSelectMural?: (id: string) => void;
+    /** The embed's base look (layer designs): the organization's, else the site's; null = the app's map. */
+    look?: { id: string; version: number; has3d: boolean } | null;
+    /** False while the look is still being looked up: nothing is drawn yet. */
+    lookReady?: boolean;
   }
 >(function EmbedMap(
   {
@@ -78,6 +83,8 @@ export const EmbedMap = forwardRef<
     me,
     murals,
     selectedMuralId,
+    look,
+    lookReady = true,
     onSelectMural,
   },
   ref,
@@ -87,7 +94,8 @@ export const EmbedMap = forwardRef<
   const themeRead = useThemeRead();
   const mapMode = useMapMode();
   const mapBase = useMapBase();
-  const is3d = mapMode === "3d";
+  // A design without a 3D view is always flat.
+  const is3d = mapMode === "3d" && (look ? look.has3d : true);
   const [view, setView] = useState<{ bounds: Bounds; zoom: number } | null>(null);
 
   useImperativeHandle(ref, () => ({
@@ -183,11 +191,12 @@ export const EmbedMap = forwardRef<
     );
   }
 
-  if (!themeRead) return <div className="absolute inset-0" />;
+  if (!themeRead || !lookReady) return <div className="absolute inset-0" />;
 
   return (
     <div className="absolute inset-0">
       <MapGL
+        key={look ? `${look.id}@${look.version}` : "base"}
         ref={mapRef}
         mapboxAccessToken={MAPBOX_TOKEN}
         initialViewState={{
@@ -196,7 +205,11 @@ export const EmbedMap = forwardRef<
           zoom: initial.zoom,
           pitch: is3d ? 45 : 0,
         }}
-        mapStyle={mapStyleFor(mapMode, theme, mapBase)}
+        mapStyle={
+          look
+            ? window.location.origin + mapStylePath(look.id, theme, look.version)
+            : mapStyleFor(mapMode, theme, mapBase)
+        }
         maxPitch={is3d ? 60 : 0}
         cooperativeGestures={cooperative}
         attributionControl={false}

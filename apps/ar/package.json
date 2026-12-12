@@ -15,6 +15,7 @@
   "dependencies": {
     "@actiontokens/api": "workspace:*",
     "@actiontokens/ar-core": "workspace:*",
+    "@actiontokens/map-style": "workspace:*",
     "@actiontokens/map": "workspace:*",
     "@actiontokens/auth": "workspace:*",
     "@actiontokens/db": "workspace:*",

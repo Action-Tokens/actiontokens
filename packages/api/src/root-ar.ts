@@ -8,6 +8,7 @@ import { claimRouter } from "./routers/ar/claim";
 import { coinRouter } from "./routers/ar/coin";
 import { eventRouter } from "./routers/ar/event";
 import { muralRouter } from "./routers/ar/mural";
+import { mapsRouter } from "./routers/ar/maps";
 import { pinRouter } from "./routers/ar/pin";
 import { arPostRouter } from "./routers/ar/post";
 import { subscribeRouter } from "./routers/ar/subscribe";
@@ -29,6 +30,7 @@ export const arRouter = createRouter({
   item: itemRouter,
   mural: muralRouter,
   notification: notificationRouter,
+  maps: mapsRouter,
   pin: pinRouter,
   post: arPostRouter,
   subscribe: subscribeRouter,

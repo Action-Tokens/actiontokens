@@ -134,6 +134,11 @@ export function EmbedClient({
           radiusKm,
         }
     : null;
+  // The embed's base look: its organization's published design, else the site's.
+  const base = api.maps.base.useQuery(
+    { organizationId: artistFilter(config) },
+    { refetchOnWindowFocus: false, staleTime: 5 * 60_000 },
+  );
   const pinsQuery = api.pin.list.useQuery(
     {
       ...(area ?? {}),
@@ -307,6 +312,8 @@ export function EmbedClient({
       <div className="relative flex-1">
         <EmbedMap
           ref={mapRef}
+          look={base.data ?? null}
+          lookReady={!base.isPending}
           pins={pins}
           initial={{
             center: { lat: config.centerLat, lng: config.centerLng },
