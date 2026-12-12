@@ -12,6 +12,7 @@ import {
 import { getBucketName, isOwnS3Url, signCreatorUpload } from "@actiontokens/storage";
 import { z } from "zod";
 
+import { ownerAreaCenter } from "../../services/maps/area-center";
 import { editAccess, loadMapForEdit, resolveOwner } from "../../services/maps/access";
 import { extras, pollMapStyle, queueMapStyle, usablePlan } from "../../services/maps/ai";
 import { customMaps } from "../../services/maps/custom-maps";
@@ -108,7 +109,11 @@ export const customMapRouter = createRouter({
   /** A map with its draft, for the editor. */
   get: authedProcedure.input(mapIdInput).query(async ({ ctx, input }) => {
     const map = await loadMapForEdit(ctx, input.id);
-    return { ...(await service(ctx).get(map.id)), viaAdmin: map.viaAdmin };
+    const found = await service(ctx).get(map.id);
+    // A map that has never been positioned opens on its organization's own pins, not a fixed city.
+    const draft = found.draft as { view?: unknown };
+    const areaCenter = draft.view ? null : await ownerAreaCenter(ctx.db, map.organizationId);
+    return { ...found, viaAdmin: map.viaAdmin, areaCenter };
   }),
 
   /** A new map from a template, a copy of another map, or an imported style. */

@@ -35,7 +35,13 @@ export default function EditorPage({ mapId }: { mapId: string }) {
     let cancelled = false;
     void (async () => {
       const store = useEditor.getState();
-      store.init({ mapId: data.id, doc: data.draft, rev: data.draftRev });
+      // A map nobody has positioned yet opens on the organization's own pins, not a fixed city. It
+      // is only the opening camera: nothing is marked changed, and it is saved with the next edit.
+      const doc =
+        !data.draft.view && data.areaCenter
+          ? { ...data.draft, view: { center: data.areaCenter, zoom: 13, pitch: 45, bearing: 0 } }
+          : data.draft;
+      store.init({ mapId: data.id, doc, rev: data.draftRev });
       const copy = await readCrashCopy(data.id, data.draftRev, new Date(data.draftUpdatedAt));
       if (cancelled) return;
       if (copy) {
