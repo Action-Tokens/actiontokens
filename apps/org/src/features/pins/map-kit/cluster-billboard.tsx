@@ -1,6 +1,7 @@
 "use client";
 
-import { memo } from "react";
+import { MapPin } from "lucide-react";
+import { memo, useState } from "react";
 import { Marker } from "react-map-gl/mapbox";
 
 import { cn } from "@actiontokens/ui/lib/cn";
@@ -111,12 +112,14 @@ function Bento({ images }: { images: string[] }) {
 }
 
 function Tile({ uri, w, h }: { uri?: string; w: number; h: number }) {
+  // A picture that won't load (removed, blocked) shows a pin instead of an empty dark tile.
+  const [failed, setFailed] = useState(false);
   return (
     <span
-      className="bg-surface-2 block overflow-hidden rounded-[6px]"
+      className="bg-surface-2 text-primary/60 flex items-center justify-center overflow-hidden rounded-[6px]"
       style={{ width: w, height: h }}
     >
-      {uri ? (
+      {uri && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={uri}
@@ -124,9 +127,12 @@ function Tile({ uri, w, h }: { uri?: string; w: number; h: number }) {
           loading="lazy"
           decoding="async"
           draggable={false}
+          onError={() => setFailed(true)}
           className="h-full w-full object-cover"
         />
-      ) : null}
+      ) : (
+        <MapPin aria-hidden className="size-4" />
+      )}
     </span>
   );
 }
