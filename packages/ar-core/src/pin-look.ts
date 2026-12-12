@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { imageOrSite } from "./image";
 
 /**
  * How a pin looks on every map (plan 43): its shape, what fills the shape (the artist's
@@ -292,7 +293,7 @@ export type ResolvedPinLook = {
 /**
  * The look to draw, with every fallback applied:
  * - a artist shape that's missing (or whose path no longer checks out) → the built-in → circle
- * - "pin image" without one → the artist's picture → the colour
+ * - the picture: the pin's own → the artist's → Action Tokens's mark, unless the pin is colour only
  */
 export function resolvePinLook(
   c: Partial<PinLookColumns> | null | undefined,
@@ -312,13 +313,10 @@ export function resolvePinLook(
       : (builtin ?? BUILTIN_SHAPES[DEFAULT_SHAPE]);
   const look = columnsToLook(c);
   // An empty string means "no image" too.
-  const artist = nonEmpty(opts.artistImage);
+  // The pin's own picture first, then the artist's, then the site's mark. Only "colour only"
+  // (fill NONE) draws no picture.
   const imageUrl =
-    look.fill === "NONE"
-      ? null
-      : look.fill === "PIN"
-        ? (nonEmpty(opts.pinImage) ?? artist)
-        : artist;
+    look.fill === "NONE" ? null : imageOrSite(opts.pinImage, opts.artistImage);
   return {
     path: shape.path,
     anchor: shape.anchor,

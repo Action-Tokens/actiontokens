@@ -36,7 +36,7 @@ import { api } from "~/trpc/react";
 
 import { FormCardProvider } from "@actiontokens/ui/patterns/form-card";
 
-import { LayerSwitcher } from "./layers/layer-switcher";
+import { LayersButton, LayersPanel, useLayersPanel } from "./layers/layers-panel";
 import { type MapFormCard, useMapFormCard } from "./map-form-card";
 import { onSelectedLayer } from "./layers/layer-view";
 import { useSelectedLayer } from "./layers/selected-layer";
@@ -44,6 +44,7 @@ import { BaseMap, WORLD_VIEW } from "./map-kit/base-map";
 import { useLayerDesigns } from "./layers/use-layer-designs";
 import { ClusterBillboard } from "./map-kit/cluster-billboard";
 import { drawNoteAt } from "./map-kit/draw-notes";
+import { imageOrMark } from "./pin-image";
 import { PinLegend, PinMarker, pinIcon, pinLook } from "./map-kit/pin-marker";
 import {
   buildSpotIndex,
@@ -86,6 +87,17 @@ export function PinsMap({ toolbarStart }: { toolbarStart?: ReactNode } = {}) {
   // The map's look: the design of the last designed layer on, else the base look.
   const designs = useLayerDesigns();
   const allHotspots = api.hotspots.hotspots.useQuery();
+  const layersPanel = useLayersPanel();
+  const regularCount = useMemo(
+    () =>
+      pins.data && allHotspots.data
+        ? {
+            pins: pins.data.filter((item) => !item.layer).length,
+            hotspots: allHotspots.data.filter((item) => !item.layerId).length,
+          }
+        : undefined,
+    [pins.data, allHotspots.data],
+  );
   // The layer you work in, plus any switched on with an eye; what is made goes in the layer picked.
   const layer = useSelectedLayer((state) => state.id);
   const layersShown = useSelectedLayer((state) => state.shown);
@@ -159,7 +171,7 @@ export function PinsMap({ toolbarStart }: { toolbarStart?: ReactNode } = {}) {
             spotId: spot.id,
             latitude: spot.latitude,
             longitude: spot.longitude,
-            image: item.imageUrl,
+            image: imageOrMark(item.imageUrl, item.artistImageUrl),
           })),
         ),
       ),
@@ -484,7 +496,10 @@ export function PinsMap({ toolbarStart }: { toolbarStart?: ReactNode } = {}) {
             </Label>
           </div>
           <div className="pointer-events-auto ml-auto flex items-center gap-2">
-            <LayerSwitcher />
+            <LayersButton
+              open={layersPanel.open}
+              onToggle={() => layersPanel.setOpen(!layersPanel.open)}
+            />
             {/* With a form card open the create buttons step aside; the layer switcher stays. */}
             {!formCard && (
               <>
@@ -543,6 +558,22 @@ export function PinsMap({ toolbarStart }: { toolbarStart?: ReactNode } = {}) {
             selectPin(item.pin.id, item.spotId);
           }}
         />
+      )}
+      {/* Layers: docked on the left; a form card or drawing takes its place */}
+      {(!layersPanel.wide || (!drawing && !formCard && !placing)) && (
+        <div
+          className={cn(
+            layersPanel.wide &&
+              "pointer-events-none absolute top-16 left-4 z-10 flex max-h-[calc(100%-15rem)]",
+          )}
+        >
+          <LayersPanel
+            wide={layersPanel.wide}
+            open={layersPanel.open}
+            regular={regularCount}
+            onClose={() => layersPanel.setOpen(false)}
+          />
+        </div>
       )}
       {!drawing && !formCard && (
         <PinLegend className="absolute bottom-8 left-4 z-10 hidden sm:block" />

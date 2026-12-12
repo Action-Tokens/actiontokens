@@ -33,6 +33,7 @@ export async function pinReport(
     where: { id: pinId, ...(artist ? { organizationId: artist.id } : {}) },
     select: {
       organizationId: true,
+      organization: { select: { avatarUrl: true } },
       id: true,
       title: true,
       description: true,
@@ -172,7 +173,7 @@ export async function collectionSummary(
       orderBy: { createdAt: "desc" },
       ...(artist ? {} : { take: MAX_REPORT_PINS }),
       select: {
-        organization: { select: { id: true, name: true } },
+        organization: { select: { id: true, name: true, avatarUrl: true } },
         id: true,
         title: true,
         imageUrl: true,

@@ -208,6 +208,7 @@ function Body({ report: r, admin }: { report: Report; admin: boolean }) {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <PinImage
           src={r.imageUrl}
+          fallback={r.organization?.avatarUrl}
           className="aspect-video w-full rounded-xl border object-cover sm:aspect-square sm:size-28"
         />
         <div className="min-w-0 flex-1">

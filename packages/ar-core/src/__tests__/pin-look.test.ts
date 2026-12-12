@@ -9,6 +9,7 @@ import {
   resolvePinLook,
   starPath,
 } from "../pin-look";
+import { site } from "../site";
 
 describe("checkShapePath", () => {
   it("accepts every built-in shape", () => {
@@ -104,7 +105,7 @@ describe("resolvePinLook", () => {
     markerAutoBadge: true,
   };
 
-  it("falls back from pin image to artist's picture to colour", () => {
+  it("falls back from pin image to artist's picture to the site mark", () => {
     const pin = { ...base, markerFill: "PIN" };
     expect(
       resolvePinLook(pin, { pinImage: "p.png", artistImage: "b.png", autoCollect: false }).imageUrl,
@@ -114,7 +115,11 @@ describe("resolvePinLook", () => {
     ).toBe("b.png");
     expect(
       resolvePinLook(pin, { pinImage: null, artistImage: null, autoCollect: false }).imageUrl,
-    ).toBeNull();
+    ).toBe(site.assets.mark);
+    // The pin's own picture wins even when the marker was left on "artist".
+    expect(
+      resolvePinLook(base, { pinImage: "p.png", artistImage: "b.png", autoCollect: false }).imageUrl,
+    ).toBe("p.png");
     expect(
       resolvePinLook({ ...base, markerFill: "NONE" }, { artistImage: "b.png", autoCollect: false })
         .imageUrl,

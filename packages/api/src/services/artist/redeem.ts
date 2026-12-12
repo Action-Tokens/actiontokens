@@ -38,7 +38,15 @@ const found = {
     select: {
       latitude: true,
       longitude: true,
-      pin: { select: { id: true, title: true, imageUrl: true, type: true } },
+      pin: {
+        select: {
+          id: true,
+          title: true,
+          imageUrl: true,
+          type: true,
+          organization: { select: { avatarUrl: true } },
+        },
+      },
     },
   },
 } satisfies Prisma.PinClaimSelect;
@@ -74,6 +82,7 @@ function describeClaim(claim: FoundClaim) {
       id: claim.spot.pin.id,
       title: claim.spot.pin.title,
       imageUrl: claim.spot.pin.imageUrl,
+      artistImageUrl: claim.spot.pin.organization.avatarUrl,
       type: claim.spot.pin.type,
     },
     latitude: claim.spot.latitude,
@@ -203,6 +212,7 @@ export async function listRewards(
         id: true,
         title: true,
         imageUrl: true,
+        organization: { select: { avatarUrl: true } },
         type: true,
         startsAt: true,
         endsAt: true,
@@ -249,6 +259,7 @@ export async function listRewards(
         id: pin.id,
         title: pin.title,
         imageUrl: pin.imageUrl,
+        artistImageUrl: pin.organization.avatarUrl,
         type: pin.type,
         startsAt: pin.startsAt,
         endsAt: pin.endsAt,

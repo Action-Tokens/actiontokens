@@ -31,7 +31,13 @@ const claim = (over: Record<string, unknown> = {}) => ({
   spot: {
     latitude: 1,
     longitude: 2,
-    pin: { id: "p1", title: "Signed poster", imageUrl: null, type: "LANDMARK" },
+    pin: {
+      id: "p1",
+      title: "Signed poster",
+      imageUrl: null,
+      type: "LANDMARK",
+      organization: { avatarUrl: null },
+    },
   },
   ...over,
 });
@@ -147,6 +153,7 @@ describe("listRewards", () => {
       id,
       title: id,
       imageUrl: null,
+      organization: { avatarUrl: null },
       type: "EVENT",
       startsAt: new Date(),
       endsAt: new Date(),

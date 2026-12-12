@@ -222,6 +222,9 @@ export const BaseMap = forwardRef<
   // A new style remounts the map where the camera is now (swapping one under live layers throws).
   const keyed = useRef<{ key: string; view?: MapProps["initialViewState"] }>({ key: styleKey });
   if (keyed.current.key !== styleKey) {
+    // A new style means a new map that hasn't loaded yet, even one that was loaded before
+    // (switching away and back before the other finished).
+    setLoadedKey(null);
     const m = inner.current;
     const c = m?.getCenter();
     keyed.current = {
@@ -262,7 +265,8 @@ export const BaseMap = forwardRef<
   const { initialViewState: given, maxPitch, onLoad, ...rest } = props;
   const initialViewState = keyed.current.view ?? given;
   const theme = resolvedTheme === "dark" ? "dark" : "light";
-  const ready = !customMap || loadedKey === styleKey;
+  // Layers added before the style has loaded throw "Style is not done loading".
+  const ready = loadedKey === styleKey;
   return (
     <div
       className={cn(

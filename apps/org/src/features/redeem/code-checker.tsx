@@ -256,7 +256,7 @@ function FanAndReward({ claim }: { claim: Found }) {
         </div>
       </div>
       <div className="bg-surface flex items-start gap-3 rounded-lg border p-3">
-        <PinImage src={claim.pin.imageUrl} className="size-10 shrink-0 rounded-md object-cover" />
+        <PinImage src={claim.pin.imageUrl} fallback={claim.pin.artistImageUrl} className="size-10 shrink-0 rounded-md object-cover" />
         <div className="min-w-0 text-sm">
           <p className="truncate font-medium">{claim.pin.title}</p>
           <div className="text-fg-muted text-xs">

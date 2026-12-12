@@ -82,6 +82,7 @@ export function InViewPanel({
                     >
                       <PinImage
                         src={item.pin.imageUrl}
+                        fallback={item.pin.artistImageUrl}
                         className="size-9 shrink-0 rounded-lg object-cover"
                       />
                       <span className="min-w-0 flex-1">

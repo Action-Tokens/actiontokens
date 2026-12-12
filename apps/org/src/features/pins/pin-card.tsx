@@ -128,6 +128,7 @@ export function PinCard({
     >
       <PinImage
         src={pin.imageUrl}
+        fallback={pin.artistImageUrl}
         className="aspect-video w-full rounded-lg object-cover"
       />
       <div className="flex items-start justify-between gap-2">

@@ -15,6 +15,7 @@ import { SearchInput } from "@actiontokens/ui/patterns/toolbar";
 import { api, type RouterOutputs } from "~/trpc/react";
 
 import { FanAvatar, Info, LoadMore, PlaceLabel, TypeIcon, plural } from "./parts";
+import { PinImage } from "~/features/pins/pin-image";
 
 type Reward = RouterOutputs["redeem"]["rewards"]["items"][number];
 type Redeemed = RouterOutputs["redeem"]["history"]["items"][number];
@@ -95,12 +96,11 @@ function RewardRow({ reward }: { reward: Reward }) {
         aria-expanded={open}
         className="flex w-full items-center gap-3 p-3 text-left sm:p-4"
       >
-        {reward.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={reward.imageUrl} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
-        ) : (
-          <TypeIcon type={reward.type} className="size-12 rounded-lg" />
-        )}
+        <PinImage
+          src={reward.imageUrl}
+          fallback={reward.artistImageUrl}
+          className="size-12 shrink-0 rounded-lg object-cover"
+        />
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{reward.title}</p>
           <div className="mt-1.5 flex items-center gap-3">

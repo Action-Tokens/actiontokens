@@ -394,6 +394,7 @@ export async function listPins(ctx: Pick<ServiceCtx, "db">, artist: ArtistRef, n
     id: pin.id,
     title: pin.title,
     imageUrl: pin.imageUrl,
+    artistImageUrl: pin.organization.avatarUrl,
     type: pin.type,
     visibility: pin.visibility,
     startsAt: pin.startsAt,

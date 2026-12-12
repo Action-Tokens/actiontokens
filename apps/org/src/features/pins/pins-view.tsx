@@ -384,7 +384,7 @@ function PinRow({
           aria-label={`Select ${pin.title}`}
           className="accent-primary size-4 shrink-0"
         />
-        <PinImage src={pin.imageUrl} className="size-11 shrink-0 rounded-lg object-cover" />
+        <PinImage src={pin.imageUrl} fallback={pin.artistImageUrl} className="size-11 shrink-0 rounded-lg object-cover" />
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}

@@ -104,6 +104,8 @@ export async function findContentCode(db: Db, organizationId: string, code: stri
         id: piece.id,
         title: `${piece.label ?? "Locked content"} · ${piece.item.title} #${row.edition.tokenId}`,
         imageUrl: piece.item.coverUrl,
+        // A content piece always has its own cover, so no artist fallback is needed.
+        artistImageUrl: null,
         type: "OTHER" as const,
       },
       latitude: null,
