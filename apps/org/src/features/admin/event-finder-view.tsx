@@ -41,6 +41,8 @@ import { MapPicker } from "~/features/pins/map-kit/map-picker";
 import { timeAgo } from "~/lib/format";
 import { api, type RouterOutputs } from "~/trpc/react";
 
+import { AiCostNote } from "../ai/shared";
+
 type Watch = RouterOutputs["admin"]["eventFinder"]["list"][number];
 type Summary = {
   found: number;
@@ -87,6 +89,10 @@ export function EventFinderView() {
   const [removing, setRemoving] = useState<Watch | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [running, setRunning] = useState<{ watchId: string; jobId: string } | null>(null);
+  /** The run just finished here, for its cost line. */
+  const [lastRun, setLastRun] = useState<{ watchId: string; jobId: string; done?: string } | null>(
+    null,
+  );
 
   const refresh = () => void utils.admin.eventFinder.list.invalidate();
   const setActive = api.admin.eventFinder.setActive.useMutation({
@@ -121,7 +127,15 @@ export function EventFinderView() {
     const result = status.data?.result as Summary | null;
     if (finished === "FAILED" || result?.error)
       toast.error(result?.error ?? status.data?.error ?? "The search failed");
-    else toast.success(`Pinned ${result?.pinned ?? 0} new event${result?.pinned === 1 ? "" : "s"}`);
+    // Success shows as the cost toast, with this title.
+    setLastRun({
+      watchId: running.watchId,
+      jobId: running.jobId,
+      done:
+        finished === "FAILED" || result?.error
+          ? undefined
+          : `Pinned ${result?.pinned ?? 0} new event${result?.pinned === 1 ? "" : "s"}`,
+    });
     setRunning(null);
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -181,7 +195,13 @@ export function EventFinderView() {
                         {watch.lastRunAt ? ` · ${timeAgo(watch.lastRunAt)}` : ""}
                       </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {lastRun?.watchId === watch.id && !busy && (
+                        <AiCostNote
+                          target={{ since: new Date(0), jobId: lastRun.jobId }}
+                          done={lastRun.done}
+                        />
+                      )}
                       <Button
                         variant="outline"
                         size="sm"
@@ -397,7 +417,8 @@ function WatchDialog({
               zoom={Math.max(3, 13 - Math.log2(Math.max(1, Number(radiusKm) || 1)))}
               onPlace={(name, address) => {
                 // With its state and country: "Davenport" alone names several towns.
-                if (!areaName.trim()) setAreaName([name, address].filter(Boolean).join(", ").slice(0, 120));
+                if (!areaName.trim())
+                  setAreaName([name, address].filter(Boolean).join(", ").slice(0, 120));
               }}
               showInputs={false}
             />

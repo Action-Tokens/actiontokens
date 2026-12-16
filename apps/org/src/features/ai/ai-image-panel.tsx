@@ -11,7 +11,7 @@ import { cn } from "@actiontokens/ui/lib/cn";
 
 import { api } from "~/trpc/react";
 
-import { aiErrorToast, AiQuota } from "./shared";
+import { AiCostNote, aiErrorToast, AiQuota, useAiCost } from "./shared";
 
 const ASPECT_CLASS = {
   square: "aspect-square max-w-64",
@@ -42,8 +42,11 @@ export function AiImagePanel({
   const [prompt, setPrompt] = useState(suggestedPrompt);
   const [url, setUrl] = useState<string | null>(null);
   const utils = api.useUtils();
+  const cost = useAiCost(["ai.image"]);
   const generate = api.ai.generateImage.useMutation({
+    onMutate: cost.start,
     onSuccess: (result) => {
+      cost.done();
       setUrl(result.url);
       void utils.ai.usage.invalidate();
     },
@@ -119,7 +122,8 @@ export function AiImagePanel({
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <AiQuota kind="image" />
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          {url && !generate.isPending && <AiCostNote target={cost.target} done="Image generated" />}
           <Button
             type="button"
             variant={url ? "outline" : "default"}

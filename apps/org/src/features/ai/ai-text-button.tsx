@@ -27,7 +27,7 @@ import {
 
 import { api } from "~/trpc/react";
 
-import { aiErrorToast, AiQuota } from "./shared";
+import { AiCostNote, aiErrorToast, AiQuota, useAiCost } from "./shared";
 
 type Mode = "write" | "improve" | "shorter" | "longer" | "fun" | "professional";
 const REWRITES: { mode: Mode; label: string; icon: typeof PenLine }[] = [
@@ -60,9 +60,12 @@ export function AiTextButton({
   maxChars?: number;
 }) {
   const [previous, setPrevious] = useState<string | null>(null);
+  const cost = useAiCost(["ai.text"]);
   const write = api.ai.writeField.useMutation({
+    onMutate: cost.start,
     onError: aiErrorToast,
     onSuccess: ({ text }, request) => {
+      cost.done();
       setPrevious(request.current ?? "");
       onChange(text);
     },
@@ -74,7 +77,7 @@ export function AiTextButton({
   const trigger = "h-7 gap-1.5 px-2.5 text-xs";
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex flex-wrap items-center justify-end gap-1">
       {previous !== null && !write.isPending && (
         <Button
           type="button"
@@ -88,6 +91,9 @@ export function AiTextButton({
         >
           <Undo2 className="size-3.5" /> Undo
         </Button>
+      )}
+      {previous !== null && !write.isPending && (
+        <AiCostNote target={cost.target} done="Written with AI" />
       )}
       {value.trim().length === 0 ? (
         <Button

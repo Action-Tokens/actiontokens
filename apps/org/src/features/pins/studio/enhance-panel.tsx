@@ -20,6 +20,7 @@ export function EnhancePanel({
   hasResult,
   onRun,
   onClose,
+  cost,
 }: {
   open: boolean;
   instruction: string;
@@ -30,6 +31,8 @@ export function EnhancePanel({
   hasResult: boolean;
   onRun: () => void;
   onClose: () => void;
+  /** What the last run cost, shown beside the button's note. */
+  cost?: React.ReactNode;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -75,7 +78,10 @@ export function EnhancePanel({
               Close
             </Button>
           </div>
-          <p className="text-muted-foreground text-xs">Uses one of your daily AI images.</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-muted-foreground text-xs">Uses one of your daily AI images.</p>
+            {!pending && cost}
+          </div>
         </div>
       </div>
     </div>

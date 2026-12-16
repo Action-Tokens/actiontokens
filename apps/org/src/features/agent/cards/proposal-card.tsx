@@ -17,6 +17,8 @@ import { LayerNote } from "~/features/pins/layers/layer-field";
 import { useSelectedLayer } from "~/features/pins/layers/selected-layer";
 import { api } from "~/trpc/react";
 
+import { AiCostNote } from "../../ai/shared";
+
 import type { ActionState } from "../use-agent-chat";
 import { Card, ShortList, day, dayTime } from "./card-kit";
 import {
@@ -375,6 +377,12 @@ function PinJobProgress({ jobId }: { jobId: string }) {
               ? `Getting place details and tags for ${total} pins…`
               : `Creating pins… ${completed} of ${total}`}
       </p>
+      {finished && (
+        <AiCostNote
+          target={{ since: new Date(0), jobId }}
+          done={status === "SUCCEEDED" ? "Pins created" : "Pin creation finished"}
+        />
+      )}
     </div>
   );
 }

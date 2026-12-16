@@ -99,9 +99,10 @@ function historyWhere(target: Target, f: z.infer<typeof historyFilters>): Prisma
 async function namesFor(ctx: Ctx, ids: string[]) {
   const users = await ctx.db.user.findMany({
     where: { id: { in: [...new Set(ids)] } },
-    select: { id: true, name: true, email: true },
+    select: { id: true, displayName: true, username: true, email: true },
   });
-  const byId = new Map(users.map((u) => [u.id, u.name ?? u.email ?? null]));
+  // Users have no "name": the display name, else the username, else the email.
+  const byId = new Map(users.map((u) => [u.id, u.displayName ?? u.username ?? u.email ?? null]));
   return (id: string) => byId.get(id) ?? `${id.slice(0, 4)}…${id.slice(-4)}`;
 }
 
@@ -214,6 +215,74 @@ export const aiSettingsRouter = createRouter({
     .mutation(async ({ ctx, input }) => {
       await clearChoice(sql(ctx), ctx.session.user.id, input.slot);
       return input;
+    }),
+
+  /**
+   * What one AI answer cost, shown under it: the signed-in person's calls since the moment they
+   * asked, for the given operations, job or Studio run. A job's calls are matched by its id
+   * whenever they happened. Rows are written before the answer returns, so this is complete
+   * once the answer is on screen (a job's, once the job is done).
+   */
+  callCost: authedProcedure
+    .input(
+      z.object({
+        since: z.date(),
+        operations: z.array(z.string().max(60)).max(10).optional(),
+        jobId: z.string().max(100).optional(),
+        /** Several jobs that together made one answer (the map editor's plan, edit and look). */
+        jobIds: z.array(z.string().max(100)).max(20).optional(),
+        generationId: z.string().max(100).optional(),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      // A job an admin started may be logged to someone else (the event finder logs to the
+      // artist), so admins look a job up by its id alone; everyone else sees only their own.
+      const byJob = Boolean(input.jobIds?.length || input.jobId);
+      const where: Prisma.AiCallWhereInput =
+        byJob && isAdmin(ctx) ? {} : { userId: ctx.session.user.id };
+      if (input.jobIds?.length) where.jobId = { in: input.jobIds };
+      else if (input.jobId) where.jobId = input.jobId;
+      else if (input.generationId) where.generationId = input.generationId;
+      else {
+        // A little slack for clock differences between the browser and the server.
+        where.createdAt = { gte: new Date(input.since.getTime() - 5_000) };
+        if (input.operations?.length) where.operation = { in: input.operations };
+      }
+      const rows = await ctx.db.aiCall.findMany({
+        where,
+        orderBy: { createdAt: "asc" },
+        take: 200,
+        select: {
+          provider: true,
+          model: true,
+          keySource: true,
+          isFree: true,
+          status: true,
+          costMicroUsd: true,
+          inputTokens: true,
+          outputTokens: true,
+          images: true,
+        },
+      });
+      const costMicroUsd = rows.reduce((s, r) => s + r.costMicroUsd, 0);
+      const sources = [...new Set(rows.map((r) => r.keySource))];
+      return {
+        calls: rows.length,
+        failedCalls: rows.filter((r) => r.status !== "ok").length,
+        costMicroUsd,
+        usd: costMicroUsd / 1_000_000,
+        credits: toCredits(costMicroUsd),
+        inputTokens: rows.reduce((s, r) => s + r.inputTokens, 0),
+        outputTokens: rows.reduce((s, r) => s + r.outputTokens, 0),
+        images: rows.reduce((s, r) => s + r.images, 0),
+        models: [...new Set(rows.map((r) => r.model))],
+        providers: [...new Set(rows.map((r) => r.provider))],
+        /** "user": their own key (the provider bills them); "platform": ours; "mixed": both. */
+        keySource: sources.length > 1 ? "mixed" : (sources[0] ?? "platform"),
+        free: rows.length > 0 && rows.every((r) => r.isFree),
+        /** A call used a model with no price listed, so the cost shown is too low. */
+        unpriced: rows.some((r) => r.costMicroUsd === 0 && r.status === "ok"),
+      };
     }),
 
   /** Totals for the pill and its popover: today and the last `days` days. */
@@ -464,13 +533,14 @@ export const aiSettingsRouter = createRouter({
           ...(input.search
             ? {
                 OR: [
-                  { name: { contains: input.search, mode: "insensitive" as const } },
+                  { displayName: { contains: input.search, mode: "insensitive" as const } },
+                  { username: { contains: input.search, mode: "insensitive" as const } },
                   { email: { contains: input.search, mode: "insensitive" as const } },
                 ],
               }
             : {}),
         },
-        select: { id: true, name: true, email: true },
+        select: { id: true, displayName: true, username: true, email: true },
         take: 200,
       });
       const usage = new Map(used.map((u) => [u.userId, u]));
@@ -479,7 +549,7 @@ export const aiSettingsRouter = createRouter({
           const x = usage.get(u.id);
           return {
             id: u.id,
-            name: u.name ?? u.email ?? u.id,
+            name: u.displayName ?? u.username ?? u.email ?? u.id,
             calls30d: x?._count ?? 0,
             credits30d: toCredits(x?._sum.costMicroUsd ?? 0),
             lastUsedAt: x?._max.createdAt ?? null,

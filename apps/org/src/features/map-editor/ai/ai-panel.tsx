@@ -22,7 +22,7 @@ import {
 } from "@actiontokens/map-style";
 import { cn } from "@actiontokens/ui/lib/cn";
 
-import { AiQuota } from "~/features/ai/shared";
+import { AiCostNote, AiQuota } from "~/features/ai/shared";
 import { api } from "~/trpc/react";
 
 /** Where a person adds their own OpenAI or Gemini key. */
@@ -309,6 +309,8 @@ export function AiPanel({
   const ask = api.customMap.aiEdit.useMutation();
   const askPlan = api.customMap.aiPlan.useMutation();
   const askLook = api.customMap.aiLook.useMutation();
+  /** The jobs behind the answer on screen (plan, edit, look), for its cost. */
+  const [costJobs, setCostJobs] = useState<string[]>([]);
   /** Taking the picture for the AI to look at (before its run starts). */
   const [capturing, setCapturing] = useState(false);
   /** A run's result so far (the parts done), shown while the rest is made. */
@@ -394,6 +396,7 @@ export function AiPanel({
     setPlanned(null);
     setAsking(null);
     setSteps([]);
+    setCostJobs([]);
     setPreparing(true);
     setSending(label ?? q);
     try {
@@ -480,6 +483,7 @@ export function AiPanel({
     let timer: ReturnType<typeof setTimeout> | undefined;
     const end = (message?: string) => {
       if (message) setError(message);
+      setCostJobs((jobs) => (jobs.includes(run.jobId) ? jobs : [...jobs, run.jobId]));
       setRun(null);
     };
 
@@ -799,6 +803,11 @@ export function AiPanel({
           </ol>
         )}
 
+        {/* With a result, the cost sits beside Apply / Discard instead. */}
+        {!busy && !result && costJobs.length > 0 && (
+          <AiCostNote target={{ since: new Date(0), jobIds: costJobs }} done="AI answered" />
+        )}
+
         {asking && !busy && (
           <div className="space-y-2 rounded-lg border p-3">
             <p className="text-muted-foreground text-xs">“{asking.prompt}”</p>
@@ -1010,7 +1019,7 @@ export function AiPanel({
                 )}
               </div>
             )}
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
               {result.edits.length > 0 ? (
                 <button
                   type="button"
@@ -1036,6 +1045,12 @@ export function AiPanel({
               >
                 Discard
               </button>
+              {!busy && costJobs.length > 0 && (
+                <AiCostNote
+                  target={{ since: new Date(0), jobIds: costJobs }}
+                  done="Map changes ready"
+                />
+              )}
             </div>
           </div>
         )}

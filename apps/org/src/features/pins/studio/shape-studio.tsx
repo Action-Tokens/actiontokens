@@ -34,6 +34,8 @@ import { Dialog, DialogContent, DialogTitle } from "@actiontokens/ui/components/
 
 import { api, type RouterOutputs } from "~/trpc/react";
 
+import { AiCostNote, useAiCost } from "../../ai/shared";
+
 import { baseNodes, DEFAULT_BASE_OPTIONS, type Base, type BaseOptions } from "./base-shapes";
 import { CompareView } from "./compare-view";
 import { IconButton, Panel } from "./controls";
@@ -274,8 +276,13 @@ export function ShapeStudio({
     await src.load(await fileToDataUrl(file, 640), "trace");
   };
 
+  const aiCost = useAiCost(["silhouette.draw"]);
   const ai = api.shapes.ai.useMutation({
-    onSuccess: (r) => void src.load(r.image, "ai"),
+    onMutate: aiCost.start,
+    onSuccess: (r) => {
+      aiCost.done();
+      void src.load(r.image, "ai");
+    },
     onError: (e) => toast.error(e.message),
   });
   const generate = () =>
@@ -286,8 +293,11 @@ export function ShapeStudio({
       rights: src.rights,
     });
 
+  const enhanceCost = useAiCost(["silhouette.enhance"]);
   const enhance = api.shapes.enhance.useMutation({
+    onMutate: enhanceCost.start,
     onSuccess: (r) => {
+      enhanceCost.done();
       setEnhanceAsk(false);
       void src.load(r.image, "enhance");
     },
@@ -432,6 +442,11 @@ export function ShapeStudio({
                     onUse={useEnhanced}
                     onTryAgain={() => setEnhanceAsk(true)}
                     onKeep={closeEnhance}
+                    cost={
+                      !enhance.isPending && (
+                        <AiCostNote target={enhanceCost.target} done="Shape enhanced" />
+                      )
+                    }
                   />
                 ) : (
                   <StudioCanvas
@@ -537,6 +552,7 @@ export function ShapeStudio({
                       pending={ai.isPending}
                       onGenerate={generate}
                       onUse={useTraced}
+                      cost={<AiCostNote target={aiCost.target} done="Shape drawn" />}
                     />
                   )}
 
@@ -564,6 +580,7 @@ export function ShapeStudio({
                         hasResult={showEnhance}
                         onRun={runEnhance}
                         onClose={() => setEnhanceAsk(false)}
+                        cost={<AiCostNote target={enhanceCost.target} done="Shape enhanced" />}
                       />
                     </Panel>
                   )}

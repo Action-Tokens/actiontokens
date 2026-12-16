@@ -356,6 +356,21 @@ describe("what the model reads and writes", () => {
   it("pulls JSON out of a chatty reply, and gives up on nonsense", () => {
     expect(parseJsonLoose<number[]>("Sure!\n```json\n[1,2,3]\n```")).toEqual([1, 2, 3]);
     expect(parseJsonLoose("no json here")).toBeNull();
+    // A web search's sources after the list, with "]" in them.
+    expect(
+      parseJsonLoose<{ a: number }[]>(
+        '[{"a":1}]\n\nSources: ([site.com](https://site.com/x?q=[1]))',
+      ),
+    ).toEqual([{ a: 1 }]);
+    // Brackets inside strings don't count.
+    expect(parseJsonLoose<{ t: string }[]>('[{"t":"Live ] at [the] park \\" }"}]')).toEqual([
+      { t: 'Live ] at [the] park " }' },
+    ]);
+    // A reply cut off part way keeps its whole items.
+    expect(
+      parseJsonLoose<{ a: number }[]>('```json\n[{"a":1},{"a":2,"b":[3]},{"a":3,"title":"Cut'),
+    ).toEqual([{ a: 1 }, { a: 2, b: [3] }]);
+    expect(parseJsonLoose('[{"a":1')).toBeNull();
   });
 
   it("makes tags lowercase, unique and at most 7", async () => {

@@ -99,7 +99,7 @@ export const OPERATION_LABELS: Record<string, string> = {
   "silhouette.enhance": "Enhance silhouette",
   "tags.generate": "Suggest tags",
   "agent.run": "Map assistant",
-  "agent.web": "Map assistant: web search",
+  "agent.web": "Map assistant: tags for its pins",
   "agent.events": "Event finder: search",
   "map.plan": "Map editor: plan",
   "map.edit": "Map editor: edits",

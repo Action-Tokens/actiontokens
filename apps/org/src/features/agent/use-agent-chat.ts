@@ -32,6 +32,8 @@ export function useAgentChat() {
   const [steps, setSteps] = useState<AgentStep[]>([]);
   const [pendingText, setPendingText] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  /** The job behind the newest answer, for its cost (cleared when a new message is sent). */
+  const [answerJob, setAnswerJob] = useState<string | null>(null);
 
   const conversation = api.agent.conversation.useQuery(
     { id: conversationId ?? "" },
@@ -70,6 +72,7 @@ export function useAgentChat() {
             });
           }
           void utils.agent.conversations.invalidate();
+          setAnswerJob(jobId);
           setJobId(null);
           setSteps([]);
         } else if (data.status === "FAILED") {
@@ -101,6 +104,7 @@ export function useAgentChat() {
       const body = text.trim();
       if (!body || jobId || sendMutation.isPending) return;
       setFailed(null);
+      setAnswerJob(null);
       setPendingText(body);
       try {
         const res = await sendMutation.mutateAsync({
@@ -206,6 +210,7 @@ export function useAgentChat() {
     if (jobId) return;
     setConversationId(null);
     setFailed(null);
+    setAnswerJob(null);
   }, [jobId, setConversationId]);
 
   const messages: AgentMessage[] = useMemo(
@@ -223,6 +228,8 @@ export function useAgentChat() {
     pendingText,
     steps,
     failed,
+    /** The newest answer's job, for its cost line. */
+    answerJob,
     send,
     confirm,
     cancel,

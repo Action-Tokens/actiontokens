@@ -1,9 +1,12 @@
 "use client";
 
+import { Coins } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
 import { cn } from "@actiontokens/ui/lib/cn";
+import { AiCostChip, costSummary } from "@actiontokens/ui/patterns/ai-cost-chip";
 
 import { api } from "~/trpc/react";
 
@@ -59,3 +62,88 @@ export function aiErrorToast(error: {
     );
   return toast.error(error.message);
 }
+
+/* ── What an AI answer cost ───────────────────────────────────────────────── */
+
+/** Where an answer's cost is looked up: calls since a moment (by operation), or one job / run. */
+export type AiCostTarget = {
+  since: Date;
+  operations?: string[];
+  jobId?: string;
+  /** Several jobs that together made one answer. */
+  jobIds?: string[];
+  generationId?: string;
+};
+
+/**
+ * Remembers when an AI request was sent, so its cost can be shown once the answer is back.
+ * Call `start()` when sending (onMutate) and `done()` when the answer arrives (onSuccess);
+ * render `<AiCostNote target={cost.target} />` under the answer.
+ */
+export function useAiCost(operations?: string[]) {
+  const [state, setState] = useState<{ since: Date; ready: boolean } | null>(null);
+  const key = operations?.join(",");
+  return useMemo(
+    () => ({
+      start: () => setState({ since: new Date(), ready: false }),
+      done: () =>
+        setState((s) => (s ? { ...s, ready: true } : { since: new Date(0), ready: true })),
+      reset: () => setState(null),
+      target:
+        state?.ready === true
+          ? { since: state.since, operations: key ? key.split(",") : undefined }
+          : null,
+    }),
+    [state, key],
+  );
+}
+
+/** The cost chip under an AI answer (see `AiCostChip`); hidden until the answer is back. */
+export function AiCostNote({
+  target,
+  className,
+  done,
+}: {
+  target: AiCostTarget | null | undefined;
+  className?: string;
+  /** Also show a success toast with this title and the cost, once, when the cost arrives. */
+  done?: string;
+}) {
+  const q = api.aiSettings.callCost.useQuery(
+    target
+      ? {
+          since: target.since,
+          operations: target.operations,
+          jobId: target.jobId,
+          jobIds: target.jobIds,
+          generationId: target.generationId,
+        }
+      : { since: new Date(0) },
+    { enabled: !!target, staleTime: Infinity, refetchOnWindowFocus: false },
+  );
+  const key = target ? targetKey(target) : null;
+  const data = q.data;
+  useEffect(() => {
+    if (!done || !key || !data || data.calls === 0 || announced.has(key)) return;
+    announced.add(key);
+    toast.success(
+      <span className="grid gap-0.5">
+        <span className="font-semibold">{done}</span>
+        <span className="num text-fg-muted inline-flex items-center gap-1 text-xs whitespace-nowrap">
+          <Coins className="text-primary-text size-3" /> {costSummary(data)}
+        </span>
+      </span>,
+      { id: `ai-cost:${key}`, duration: 5000 },
+    );
+  }, [done, key, data]);
+  if (!target) return null;
+  return <AiCostChip cost={q.data} loading={q.isLoading} className={className} />;
+}
+
+/** Answers whose cost toast was shown, so remounting doesn't show it again. */
+const announced = new Set<string>();
+const targetKey = (t: AiCostTarget) =>
+  t.jobIds?.join(",") ??
+  t.jobId ??
+  t.generationId ??
+  `${t.since.getTime()}:${t.operations?.join(",") ?? ""}`;

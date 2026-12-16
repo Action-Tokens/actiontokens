@@ -24,6 +24,7 @@ import { api } from "~/trpc/react";
 
 import { AiImagePanel } from "../../ai/ai-image-panel";
 import { AiTextButton } from "../../ai/ai-text-button";
+import { AiCostNote, useAiCost } from "../../ai/shared";
 import { ChangeBadge, UploadArea } from "./image-picker";
 import {
   BIO_MAX,
@@ -49,7 +50,11 @@ const tokenBrief = (draft: Draft, code: string) =>
 
 /** "Suggest codes": three AI ideas that fit the name, one click to use. */
 function CodeSuggestions({ draft, onPick }: { draft: Draft; onPick: (code: string) => void }) {
-  const suggest = api.ai.suggestTokenCodes.useMutation();
+  const cost = useAiCost(["ai.text"]);
+  const suggest = api.ai.suggestTokenCodes.useMutation({
+    onMutate: cost.start,
+    onSuccess: cost.done,
+  });
   const ready = draft.name.trim().length >= 2;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -82,6 +87,9 @@ function CodeSuggestions({ draft, onPick }: { draft: Draft; onPick: (code: strin
         </button>
       ))}
       {suggest.error && <span className="text-danger text-xs">{suggest.error.message}</span>}
+      {suggest.data && !suggest.isPending && (
+        <AiCostNote target={cost.target} done="Codes suggested" />
+      )}
     </div>
   );
 }

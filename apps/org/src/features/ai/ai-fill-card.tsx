@@ -2,7 +2,6 @@
 
 import { Loader2, Sparkles, Undo2, Wand2 } from "lucide-react";
 import { useState } from "react";
-import toast from "react-hot-toast";
 
 import type { FillForm, FillResult } from "@actiontokens/api";
 import { Button } from "@actiontokens/ui/components/button";
@@ -12,7 +11,7 @@ import { useFormCard } from "@actiontokens/ui/patterns/form-card";
 
 import { api } from "~/trpc/react";
 
-import { aiErrorToast, AiQuota, localNow } from "./shared";
+import { AiCostNote, aiErrorToast, AiQuota, localNow, useAiCost } from "./shared";
 
 /**
  * "Fill with AI" at the top of a create form: describe it in a sentence and
@@ -35,10 +34,14 @@ export function AiFillCard<F extends FillForm>({
   const inCard = Boolean(useFormCard());
   const [prompt, setPrompt] = useState("");
   const [undo, setUndo] = useState<(() => void) | null>(null);
+  const cost = useAiCost(["ai.fill"]);
   const fill = api.ai.fillForm.useMutation({
+    onMutate: cost.start,
     onSuccess: (result) => {
-      setUndo(() => apply(result as FillResult<F>) ?? null);
-      toast.success("Filled in. Review everything before you save.");
+      cost.done();
+      // Apply first: inside the updater it would set the form's state while React renders.
+      const restore = apply(result as FillResult<F>) ?? null;
+      setUndo(() => restore);
     },
     onError: aiErrorToast,
   });
@@ -96,7 +99,10 @@ export function AiFillCard<F extends FillForm>({
         <p className={cn("text-fg-muted hidden text-xs", !inCard && "sm:block")}>
           Nothing is saved. You review every field first.
         </p>
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex items-center gap-2">
+          {!fill.isPending && (
+            <AiCostNote target={cost.target} done="Filled in. Review everything before you save." />
+          )}
           {undo && !fill.isPending && (
             <Button
               type="button"

@@ -10,7 +10,7 @@ import { cn } from "@actiontokens/ui/lib/cn";
 
 import { api } from "~/trpc/react";
 
-import { AiQuota } from "../ai/shared";
+import { AiCostNote, AiQuota, useAiCost } from "../ai/shared";
 
 export const MAX_TAGS = 10;
 const sameTag = (a: string, b: string) =>
@@ -33,8 +33,13 @@ export function PinTagsField({
 }) {
   const [text, setText] = useState("");
   const [suggested, setSuggested] = useState<string[]>([]);
+  const cost = useAiCost(["tags.generate"]);
   const suggest = api.ai.suggestPinTags.useMutation({
-    onSuccess: (result) => setSuggested(result.tags),
+    onMutate: cost.start,
+    onSuccess: (result) => {
+      cost.done();
+      setSuggested(result.tags);
+    },
     onError: (error) => toast.error(error.message),
   });
 
@@ -116,6 +121,9 @@ export function PinTagsField({
           )}
           Suggest tags
         </Button>
+        {!suggest.isPending && (
+          <AiCostNote target={cost.target} className="-ml-2" done="Tags suggested" />
+        )}
         <AiQuota kind="text" />
         {!canSuggest && <span className="text-fg-faint text-xs">Add a title first.</span>}
       </div>

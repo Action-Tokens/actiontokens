@@ -133,6 +133,8 @@ export function handlersFor(deps: WorkerDeps): Record<string, JobHandler> {
               platformOnly: true,
               slot: "agent",
               operation: "agent.web",
+              // So the chat can show what this batch's tags cost.
+              jobId: batchId,
             },
             (ai) =>
               pinTags(agentModelForCall(ai), {
