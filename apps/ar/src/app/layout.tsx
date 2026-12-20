@@ -7,6 +7,7 @@ import "~/styles/sticker.css";
 // Last: the light and high-contrast palettes.
 import "~/styles/themes.css";
 
+import { HolidayEffects } from "@actiontokens/ui/components/holiday-effects";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
@@ -80,6 +81,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="bg-ar-void">
         <TRPCReactProvider>{children}</TRPCReactProvider>
+        <HolidayEffects />
       </body>
     </html>
   );

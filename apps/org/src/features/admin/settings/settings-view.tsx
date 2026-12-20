@@ -7,6 +7,7 @@ import {
   Loader2,
   MapPin,
   Percent,
+  Snowflake,
   Sparkles,
   UserPlus,
   type LucideIcon,
@@ -27,6 +28,7 @@ import { api, type RouterOutputs } from "~/trpc/react";
 
 import { messageOf } from "../murals/model";
 import { ContractFeeCard } from "./contract-fee-card";
+import { SeasonsCard } from "./seasons-card";
 import { SettingCard, UnitInput } from "./setting-card";
 
 type Saved = RouterOutputs["admin"]["settings"]["get"]["saved"];
@@ -88,13 +90,14 @@ function errorsOf(form: Form) {
   return errors;
 }
 
-type TabId = "fees" | "prices" | "map" | "alerts" | "nft";
+type TabId = "fees" | "prices" | "map" | "alerts" | "nft" | "seasons";
 const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: "fees", label: "Fees", icon: Percent },
   { id: "prices", label: "Prices", icon: Link2 },
   { id: "map", label: "Map & organizations", icon: MapPin },
   { id: "alerts", label: "Alerts", icon: BellRing },
   { id: "nft", label: "Contract NFT", icon: Gem },
+  { id: "seasons", label: "Seasons", icon: Snowflake },
 ];
 /** Which tab each form field lives on (so a tab can show it has a mistake). */
 const TAB_OF: Partial<Record<keyof Form, TabId>> = {
@@ -388,6 +391,14 @@ function SavedForm({ saved, treasury }: { saved: Saved; treasury: string }) {
       </form>
       <div role="tabpanel" id="panel-nft" aria-labelledby="tab-nft" hidden={tab !== "nft"}>
         {tab === "nft" && <ContractFeeCard />}
+      </div>
+      <div
+        role="tabpanel"
+        id="panel-seasons"
+        aria-labelledby="tab-seasons"
+        hidden={tab !== "seasons"}
+      >
+        {tab === "seasons" && <SeasonsCard />}
       </div>
     </div>
   );

@@ -11,6 +11,7 @@ catalog:
   "@turf/length": "7.4.0"
   idb-keyval: "6.3.0"
   immer: "11.2.10"
+  lottie-web: "5.13.0"
   react-colorful: "5.8.1"
   terra-draw: "1.39.0"
   terra-draw-mapbox-gl-adapter: "1.5.0"

@@ -26,6 +26,7 @@ export function isOwnHost(rawHost: string | null, appOrigin = FAN_APP_ORIGIN) {
 const PASS_THROUGH = [
   /^\/_next\//,
   /^\/api\/(trpc|media)\//,
+  /^\/api\/seasonal-themes$/,
   /^\/favicon\.ico$/,
   /\.(png|jpg|jpeg|svg|webp|ico|woff2?)$/,
 ];

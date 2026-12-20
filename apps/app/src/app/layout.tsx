@@ -3,6 +3,7 @@ import "~/styles/globals.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
+import { HolidayEffects } from "@actiontokens/ui/components/holiday-effects";
 import { sharedThemeSeedScript } from "@actiontokens/ui/lib/shared-theme";
 
 import { deckFonts } from "~/features/home/landing-fonts";
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className={deckFonts}>
         <Providers>{children}</Providers>
+        <HolidayEffects />
       </body>
     </html>
   );

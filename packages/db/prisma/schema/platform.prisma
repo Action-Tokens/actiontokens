@@ -20,6 +20,23 @@ model AppSetting {
   @@map("app_settings")
 }
 
+/// Seasonal decorations an admin switches on for the site: Christmas (snow, lights, Santa) and
+/// Happy New Year (fireworks, a greeting), each with the first and last day it shows. A theme with
+/// no row uses its defaults (packages/utils/src/seasonal-themes.ts). Read by /api/seasonal-themes.
+model SeasonalTheme {
+  /// The site the row is for; one site per database today ("actiontokens")
+  platformId String
+  /// "christmas" | "newYear"
+  theme      String
+  enabled    Boolean
+  startsOn   DateTime @db.Date
+  endsOn     DateTime @db.Date
+  updatedAt  DateTime @updatedAt
+
+  @@id([platformId, theme])
+  @@map("seasonal_themes")
+}
+
 /// An admin marked one alert as looked at, so it leaves the Alerts list. The
 /// key names the exact occurrence (kind, who, latest event), so a new
 /// occurrence shows again.

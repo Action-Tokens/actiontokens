@@ -42,6 +42,7 @@ describe("custom domains in the fan app", () => {
       "/api/trpc/artist.page",
       "/_next/static/a.js",
       "/api/media/preview/x",
+      "/api/seasonal-themes",
       "/logo.png",
     ]) {
       expect(routeCustomHost("coldplay.com", path, "", APP)).toEqual({ kind: "pass" });

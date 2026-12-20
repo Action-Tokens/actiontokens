@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { Compass, Crosshair } from "lucide-react";
 
+import { HolidayToggle, useHolidaySeason } from "@actiontokens/ui/components/holiday-effects";
 import { cn } from "@actiontokens/ui/lib/cn";
 
 import { setMapMode, useMapMode } from "~/lib/ar/theme";
@@ -9,7 +10,8 @@ import { setMapMode, useMapMode } from "~/lib/ar/theme";
 /**
  * ── MapControls ────────────────────────────────────────────────────────────
  *
- * The right-hand rail, one glass capsule: recenter, compass map, 2D / 3D and the Layers button.
+ * The right-hand rail, one glass capsule: recenter, compass map, 2D / 3D and the Layers button,
+ * and in the holiday season a snowflake that turns the decorations off and on.
  * Recenter also refreshes the pins ("put me back and tell me what's here" is one gesture in a
  * collector's head). Auto-collect and the murals layer are Profile settings now.
  *
@@ -36,6 +38,7 @@ export function MapControls({
   const key = "relative flex h-11 w-11 items-center justify-center transition-colors";
   const lit = "text-ar-accent-hot drop-shadow-[0_0_8px_hsl(var(--ar-accent)/0.9)]";
   const idle = "text-ar-dim hover:text-ar-text";
+  const holidaySeason = useHolidaySeason();
   const mode = useMapMode();
   const next = mode === "3d" ? "2D" : "3D";
   return (
@@ -104,6 +107,17 @@ export function MapControls({
           <>
             <span aria-hidden className="bg-ar-line mx-2.5 h-px" />
             {layers}
+          </>
+        )}
+
+        {/* ── Holiday decorations on / off, only in the season ─────────── */}
+        {holidaySeason && (
+          <>
+            <span aria-hidden className="bg-ar-line mx-2.5 h-px" />
+            <HolidayToggle
+              className={cn(key, idle, "data-on:text-ar-accent-hot data-on:drop-shadow-[0_0_8px_hsl(var(--ar-accent)/0.9)]")}
+              iconClassName="size-[18px]"
+            />
           </>
         )}
       </div>
