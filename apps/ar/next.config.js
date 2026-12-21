@@ -21,6 +21,13 @@ const config = {
   ],
   reactStrictMode: true,
 
+  async redirects() {
+    return [
+      // A short link to the account deletion steps, for the app stores and support.
+      { source: "/delete-account", destination: "/profile?delete=1", permanent: false },
+    ];
+  },
+
   /**
    * Murals: server-side MobileCLIP (@actiontokens/api services/ar/clip.ts) runs on
    * onnxruntime-node, a native module. It must load from node_modules at runtime

@@ -22,10 +22,15 @@ import {
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { TOKEN_CODE } from "~/lib/market";
-import { useRouter } from "~/lib/navigation";
+import { useQueryParams, useRouter } from "~/lib/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { HoloCard } from "~/components/cards/HoloCard";
+import {
+  DELETE_INFO_ID,
+  DeleteAccountDetails,
+  DeleteAccountInfo,
+} from "~/components/profile/DeleteAccountInfo";
 import { DeleteAccountPanel } from "~/components/profile/DeleteAccountPanel";
 import { EditProfileSheet } from "~/components/profile/EditProfileSheet";
 import { WalletAddress } from "~/components/profile/WalletAddress";
@@ -132,7 +137,12 @@ export default function ProfileScreen() {
 
   const [editing, setEditing] = useState(false);
 
-  if (!user) return <SignedOut onSignIn={() => requireAuth("profile")} />;
+  // `/profile?delete=1` (where /delete-account leads) goes straight to the
+  // steps when signed out, and to the open panel once signed in.
+  const askedToDelete = Boolean(useQueryParams().query.delete);
+
+  if (!user)
+    return <SignedOut onSignIn={() => requireAuth("profile")} showDeletion={askedToDelete} />;
 
   return (
     <AppShell tabs={false}>
@@ -375,8 +385,9 @@ export default function ProfileScreen() {
           <ArButton variant="ghost" size="md" block icon={LogOut} onClick={signOut}>
             Sign out
           </ArButton>
-          <div className="mt-2">
-            <DeleteAccountPanel />
+          <div className="mt-2 space-y-2">
+            <DeleteAccountPanel startOpen={askedToDelete} />
+            <DeleteAccountDetails />
           </div>
         </div>
       </div>
@@ -564,7 +575,11 @@ function Switch({ on }: { on: boolean }) {
   );
 }
 
-function SignedOut({ onSignIn }: { onSignIn: () => void }) {
+function SignedOut({ onSignIn, showDeletion }: { onSignIn: () => void; showDeletion: boolean }) {
+  useEffect(() => {
+    if (showDeletion) document.getElementById(DELETE_INFO_ID)?.scrollIntoView();
+  }, [showDeletion]);
+
   const perks = [
     { icon: Footprints, text: "Capture pins and keep them forever" },
     { icon: Zap, text: "Auto-collect drops as you walk past them" },
@@ -577,11 +592,11 @@ function SignedOut({ onSignIn }: { onSignIn: () => void }) {
       <div className="absolute left-5 z-20" style={{ top: "calc(var(--ar-top-inset) + 16px)" }}>
         <BackButton />
       </div>
-      <div className="ar-scroll relative flex h-full flex-col justify-center px-7">
+      <div className="ar-scroll relative h-full px-7">
         <div className="ar-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(60%_46%_at_50%_42%,black,transparent)] opacity-45" />
         <div className="pointer-events-none absolute top-[36%] left-1/2 h-[360px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,hsl(var(--ar-accent)/0.2),transparent_64%)] blur-[60px]" />
 
-        <div className="relative">
+        <div className="relative flex min-h-full flex-col justify-center py-16">
           {/* Fanned empty cards */}
           <div className="mx-auto mb-7 flex w-fit">
             {[0, 1, 2].map((i) => (
@@ -621,7 +636,20 @@ function SignedOut({ onSignIn }: { onSignIn: () => void }) {
             <ArLinkButton href="/map" variant="ghost" size="md" block>
               Keep browsing
             </ArLinkButton>
+            <button
+              onClick={() =>
+                document.getElementById(DELETE_INFO_ID)?.scrollIntoView({ behavior: "smooth" })
+              }
+              className="text-ar-faint hover:text-ar-text block w-full py-1 text-center text-[12px] underline underline-offset-2"
+            >
+              Delete your {site.name} account
+            </button>
           </div>
+        </div>
+
+        {/* Public, signed out too: the app stores ask for it. */}
+        <div className="relative pb-8">
+          <DeleteAccountInfo />
         </div>
       </div>
     </AppShell>

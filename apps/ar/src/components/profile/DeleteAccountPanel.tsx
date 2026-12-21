@@ -2,7 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { signOut } from "next-auth/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ArButton } from "~/components/ui/ArButton";
 import { api } from "~/trpc/react";
@@ -13,8 +13,13 @@ import { api } from "~/trpc/react";
  * plain words when it can't (artists, funds in an Action Tokens-held wallet,
  * a payment in flight).
  */
-export function DeleteAccountPanel() {
-  const [open, setOpen] = useState(false);
+export function DeleteAccountPanel({ startOpen = false }: { startOpen?: boolean }) {
+  const [open, setOpen] = useState(startOpen);
+  const panel = useRef<HTMLDivElement>(null);
+  // Come from /delete-account: the profile opens on this panel.
+  useEffect(() => {
+    if (startOpen) panel.current?.scrollIntoView({ block: "center" });
+  }, [startOpen]);
   const [word, setWord] = useState("");
   const remove = api.account.delete.useMutation({
     onSuccess: () => void signOut({ callbackUrl: "/" }),
@@ -28,7 +33,7 @@ export function DeleteAccountPanel() {
     );
 
   return (
-    <div className="border-ar-line rounded-ar grid gap-3 border p-4">
+    <div ref={panel} className="border-ar-line rounded-ar grid gap-3 border p-4">
       <p className="text-ar-text text-[13px] font-semibold">Delete your account?</p>
       <p className="text-ar-dim text-[12px]">
         This removes your profile, follows, collected posts and pins, and your sign-in. It
